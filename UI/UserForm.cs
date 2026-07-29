@@ -36,8 +36,8 @@ public class UserForm : Form
         Controls.Add(new Label { Text = "Quyền (Role):", Location = new Point(20, y += 40), AutoSize = true });
         _cboRole = new ComboBox { Location = new Point(20, y += 25), Width = 340, DropDownStyle = ComboBoxStyle.DropDownList };
         _cboRole.Items.AddRange(new object[] { UserRole.Employee, UserRole.Admin });
-        _cboRole.DisplayMember = "Name"; // enum tự hiển thị "Employee"/"Admin" qua ToString()
-        _cboRole.SelectedItem = UserData.Role; // enum default đã là Employee nếu user mới
+        _cboRole.DisplayMember = "Name";
+        _cboRole.SelectedItem = UserData.Role; 
 
         Controls.Add(_txtUsername);
         Controls.Add(_cboRole);

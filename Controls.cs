@@ -1,5 +1,6 @@
-using System.Drawing.Drawing2D;
 using BanGachApp;
+using BanGachApp.Models;
+using System.Drawing.Drawing2D;
 
 namespace BanGachApp.UI;
 
@@ -120,7 +121,7 @@ public class MiniLineChart : Control
         var plot = new Rectangle(padLeft, padTop, Width - padLeft - padRight, Height - padTop - padBottom);
 
         float max = Points.Max(p => p.Value);
-        float min = 0;
+        float min = Math.Min(0, Points.Min(p => p.Value)); // cho phép âm, nhưng vẫn hiển thị mốc 0 nếu toàn số dương
         float range = Math.Max(max - min, 1);
 
         // gridlines + y labels
@@ -247,7 +248,7 @@ public class SidebarButton : Button
     }
 }
 
-/// <summary>Helper to draw a colored status pill, used from DataGridView CellPainting.</summary>
+
 public static class StatusBadge
 {
     public static Color ColorFor(string status) => status switch
@@ -258,8 +259,17 @@ public static class StatusBadge
         _ => Theme.TextSecondary
     };
 
-    public static void Draw(Graphics g, Rectangle cellBounds, string status, Font font)
+    /// <summary>Chấp nhận cả InvoiceStatus enum lẫn string, tự quy về text hiển thị tiếng Việt.</summary>
+    private static string ToDisplayText(object? rawValue) => rawValue switch
     {
+        InvoiceStatus s => s.ToDisplayString(),
+        string str => str,
+        _ => rawValue?.ToString() ?? ""
+    };
+
+    public static void Draw(Graphics g, Rectangle cellBounds, object? rawValue, Font font)
+    {
+        var status = ToDisplayText(rawValue);
         g.SmoothingMode = SmoothingMode.AntiAlias;
         var color = ColorFor(status);
         var size = g.MeasureString(status, font);
@@ -282,5 +292,49 @@ public static class StatusBadge
         var textRect = new RectangleF(pillRect.X, pillRect.Y, pillRect.Width, pillRect.Height);
         var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
         g.DrawString(status, font, textBrush, textRect, sf);
+    }
+}
+public static class TypeBadge
+{
+    public static Color ColorFor(string type) => type switch
+    {
+        "Nhập hàng" => Theme.Green,
+        "Xuất hàng" => Theme.Blue,
+        _ => Theme.TextSecondary
+    };
+
+    /// <summary>Chấp nhận cả InvoiceType enum lẫn string, tự quy về text hiển thị tiếng Việt.</summary>
+    private static string ToDisplayText(object? rawValue) => rawValue switch
+    {
+        InvoiceType t => t.ToDisplayString(),
+        string str => str,
+        _ => rawValue?.ToString() ?? ""
+    };
+
+    public static void Draw(Graphics g, Rectangle cellBounds, object? rawValue, Font font)
+    {
+        var type = ToDisplayText(rawValue);
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        var color = ColorFor(type);
+        var size = g.MeasureString(type, font);
+        int pillWidth = (int)size.Width + 24;
+        int pillHeight = 22;
+        var pillRect = new Rectangle(
+            cellBounds.X + (cellBounds.Width - pillWidth) / 2,
+            cellBounds.Y + (cellBounds.Height - pillHeight) / 2,
+            pillWidth, pillHeight);
+
+        using var path = new GraphicsPath();
+        int r = pillHeight;
+        path.AddArc(pillRect.X, pillRect.Y, r, r, 90, 180);
+        path.AddArc(pillRect.Right - r, pillRect.Y, r, r, 270, 180);
+        path.CloseFigure();
+
+        using var bg = new SolidBrush(Theme.WithAlpha(color, 35));
+        g.FillPath(bg, path);
+        using var textBrush = new SolidBrush(color);
+        var textRect = new RectangleF(pillRect.X, pillRect.Y, pillRect.Width, pillRect.Height);
+        var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        g.DrawString(type, font, textBrush, textRect, sf);
     }
 }

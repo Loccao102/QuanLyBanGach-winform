@@ -45,9 +45,9 @@ public class ProductForm : Form
         if (ProductData.CategoryId.HasValue) _cmbCategory.SelectedValue = ProductData.CategoryId.Value;
         Controls.Add(_cmbCategory);
 
-        Controls.Add(new Label { Text = "Danh mục:", Location = new Point(20, y += 40), AutoSize = true });
-        _txtCategory = new TextBox { Location = new Point(20, y += 25), Width = 340, Text = ProductData.Category };
-        Controls.Add(_txtCategory);
+        Controls.Add(new Label { Text = "Tên sản phẩm:", Location = new Point(20, y += 40), AutoSize = true });
+        _txtName = new TextBox { Location = new Point(20, y += 25), Width = 340, Text = ProductData.Category };
+        Controls.Add(_txtName);
 
         Controls.Add(new Label { Text = "Giá bán (*):", Location = new Point(20, y += 40), AutoSize = true });
         _numPrice = new NumericUpDown { Location = new Point(20, y += 25), Width = 340, Maximum = 1000000000, Minimum = 0, Increment = 1000, Value = ProductData.Price };

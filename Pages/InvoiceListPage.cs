@@ -30,12 +30,12 @@ public class InvoiceListPage : UserControl, IAuthorizable
             RowCount = 3,
             Padding = new Padding(24, 16, 24, 24),
         };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48)); // type tabs
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48)); // toolbar
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); // grid
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48)); 
+        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); 
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
-        // Type toggle tabs
+      
         var tabBar = new FlowLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -49,7 +49,7 @@ public class InvoiceListPage : UserControl, IAuthorizable
         tabBar.Controls.Add(tabExport);
         tabBar.Controls.Add(WithMargin(tabImport, left: 4));
 
-        // Toolbar
+        
         var toolbar = new FlowLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -86,8 +86,7 @@ public class InvoiceListPage : UserControl, IAuthorizable
         {
             if (e.RowIndex < 0 || e.ColumnIndex != statusCol.Index) return;
             e.PaintBackground(e.CellBounds, true);
-            StatusBadge.Draw(e.Graphics!, e.CellBounds, e.Value?.ToString() ?? "", _grid.DefaultCellStyle.Font!);
-            e.Handled = true;
+            StatusBadge.Draw(e.Graphics!, e.CellBounds, e.Value, _grid.DefaultCellStyle.Font!); e.Handled = true;
         };
 
         var card = new RoundedPanel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 0) };
@@ -143,7 +142,7 @@ public class InvoiceListPage : UserControl, IAuthorizable
 
     public bool IsAuthorized(UserRole role)
     {
-        return true; // Admin and Employee
+        return true;
     }
     protected override void OnVisibleChanged(EventArgs e)
     {

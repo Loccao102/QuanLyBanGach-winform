@@ -35,7 +35,6 @@ public class ProductsPage : UserControl, IAuthorizable
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
-        // Toolbar: [search (fill)] [edit] [delete] [export] [add]
         var toolbar = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -43,11 +42,11 @@ public class ProductsPage : UserControl, IAuthorizable
             RowCount = 1,
         };
         toolbar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); // search fills
-        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100)); // edit
-        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100)); // delete
-        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130)); // export
-        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160)); // add
+        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); 
+        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
+        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100)); 
+        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130));
+        toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160));
 
         _search.PlaceholderText = "Tìm kiếm sản phẩm...";
         _search.Dock = DockStyle.Fill;
@@ -110,7 +109,7 @@ public class ProductsPage : UserControl, IAuthorizable
 
     public bool IsAuthorized(UserRole role)
     {
-        return true; // Admin and Employee
+        return true; 
     }
     protected override void OnVisibleChanged(EventArgs e)
     {

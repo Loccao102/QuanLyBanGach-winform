@@ -76,7 +76,7 @@ public class CategoriesPage : UserControl, IAuthorizable
 
     public bool IsAuthorized(UserRole role)
     {
-        return true; // Admin and Employee
+        return true;
     }
     protected override void OnVisibleChanged(EventArgs e)
     {

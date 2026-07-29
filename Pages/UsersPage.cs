@@ -22,7 +22,6 @@ public class UsersPage : UserControl, IAuthorizable
         Dock = DockStyle.Fill;
         BackColor = Theme.Background;
 
-        // Root layout: toolbar (fixed height) + grid (fill)
         var root = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -34,7 +33,6 @@ public class UsersPage : UserControl, IAuthorizable
         root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
-        // Toolbar
         var toolbar = new FlowLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -42,9 +40,9 @@ public class UsersPage : UserControl, IAuthorizable
             WrapContents = false,
         };
 
-        _btnAdd = MakeBtn("+ Thêm tài khoản", Theme.Primary, BtnAdd_Click);
-        _btnEdit = MakeBtn("✎  Sửa", Theme.Orange, BtnEdit_Click);
-        _btnDelete = MakeBtn("✕  Xóa", Theme.Danger, BtnDelete_Click);
+        _btnAdd = MakeBtn("Thêm tài khoản", Theme.Primary, BtnAdd_Click);
+        _btnEdit = MakeBtn("Sửa", Theme.Orange, BtnEdit_Click);
+        _btnDelete = MakeBtn("Xóa", Theme.Danger, BtnDelete_Click);
 
         toolbar.Controls.Add(_btnAdd);
         toolbar.Controls.Add(WithMargin(_btnEdit, left: 8));

@@ -58,7 +58,7 @@ public class LoginForm : Form
         try
         {
             using var db = new AppDbContext();
-            db.Database.EnsureCreated(); // Ensure DB is there for testing if migrations not run
+            db.Database.EnsureCreated(); 
 
             var hash = ComputeHash(password);
             var user = db.Users.FirstOrDefault(u => u.Username == username && u.PasswordHash == hash);

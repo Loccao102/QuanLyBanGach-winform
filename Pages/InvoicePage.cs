@@ -20,7 +20,7 @@ public class InvoicePage : UserControl, IAuthorizable
     private readonly List<InvoiceItem> _items = new();
     private List<Customer> _customers = new();
     private List<Product> _products = new();
-    private InvoiceType _invoiceType = InvoiceType.XuatHang; // thay cho string
+    private InvoiceType _invoiceType = InvoiceType.XuatHang; 
     public InvoicePage()
     {
         Dock = DockStyle.Fill;
@@ -46,8 +46,8 @@ public class InvoicePage : UserControl, IAuthorizable
     {
         _invoiceType = type;
         _typeLabel.Text = type == InvoiceType.NhapHang
-            ? "📥  NHẬP HÀNG (Mua vào)"
-            : "📤  XUẤT HÀNG (Bán ra)";
+            ? "NHẬP HÀNG (Mua vào)"
+            : "XUẤT HÀNG (Bán ra)";
         _typeLabel.ForeColor = type == InvoiceType.NhapHang ? Color.FromArgb(52, 120, 180) : Theme.Primary;
         _items.Clear();
         RefreshGrid();
@@ -66,7 +66,7 @@ public class InvoicePage : UserControl, IAuthorizable
         _customers = db.Customers.ToList();
         _products = _invoiceType == InvoiceType.XuatHang
             ? db.Products.Where(p => p.Stock > 0).ToList()
-            : db.Products.ToList(); // Nhập hàng: all products
+            : db.Products.ToList(); 
 
         _customerBox.DataSource = null;
         _customerBox.DataSource = _customers;
@@ -83,15 +83,13 @@ public class InvoicePage : UserControl, IAuthorizable
     {
         var card = new RoundedPanel { Dock = DockStyle.Fill };
 
-        // Type label at top
-        _typeLabel.Text = "📤  XUẤT HÀNG (Bán ra)";
+        _typeLabel.Text = "XUẤT HÀNG (Bán ra)";
         _typeLabel.Font = Theme.Font(11f, FontStyle.Bold);
         _typeLabel.ForeColor = Theme.Primary;
         _typeLabel.AutoSize = true;
         _typeLabel.Dock = DockStyle.Top;
         _typeLabel.Padding = new Padding(12, 8, 0, 4);
 
-        // Picker row
         var row = new FlowLayoutPanel
         {
             Dock = DockStyle.Fill,
@@ -156,7 +154,6 @@ public class InvoicePage : UserControl, IAuthorizable
         _itemsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Đơn giá",   Name = "Price",   Width = 140, DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleRight } });
         _itemsGrid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Thành tiền", Name = "Total",  Width = 140, DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleRight } });
 
-        // Footer: total + save
         var footer = new TableLayoutPanel
         {
             Dock = DockStyle.Fill, ColumnCount = 3, Padding = new Padding(8, 4, 8, 4),
@@ -205,14 +202,25 @@ public class InvoicePage : UserControl, IAuthorizable
     {
         if (_productBox.SelectedItem is not Product product) return;
         var qty = (int)_qty.Value;
+
         var existing = _items.FirstOrDefault(i => i.ProductCode == product.Code);
+        var newTotalQty = (existing?.Quantity ?? 0) + qty;
+
+        if (_invoiceType == InvoiceType.XuatHang && newTotalQty > product.Stock)
+        {
+            MessageBox.Show(this,
+                $"Không đủ tồn kho. Sản phẩm \"{product.Name}\" chỉ còn {product.Stock} trong khi đơn đang yêu cầu {newTotalQty}.",
+                "Vượt quá tồn kho", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
         if (existing != null)
-            existing.Quantity += qty;
+            existing.Quantity = newTotalQty;
         else
             _items.Add(new InvoiceItem { ProductCode = product.Code, ProductName = product.Name, Quantity = qty, Price = product.Price });
+
         RefreshGrid();
     }
-
     private void RefreshGrid()
     {
         _itemsGrid.Rows.Clear();
@@ -230,6 +238,23 @@ public class InvoicePage : UserControl, IAuthorizable
         }
 
         using var db = new AppDbContext();
+
+        if (_invoiceType == InvoiceType.XuatHang)
+        {
+            foreach (var item in _items)
+            {
+                var product = db.Products.Find(item.ProductCode);
+                var currentStock = product?.Stock ?? 0;
+                if (item.Quantity > currentStock)
+                {
+                    MessageBox.Show(this,
+                        $"Không đủ tồn kho. Sản phẩm \"{item.ProductName}\" chỉ còn {currentStock} nhưng đơn yêu cầu {item.Quantity}.",
+                        "Vượt quá tồn kho", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+            }
+        }
+
         var customer = _customerBox.SelectedItem as Customer;
         var prefix = _invoiceType == InvoiceType.NhapHang ? "NH" : "HD";
 
@@ -255,19 +280,9 @@ public class InvoicePage : UserControl, IAuthorizable
         {
             var product = db.Products.Find(item.ProductCode);
             if (product != null)
-                _products = _invoiceType == InvoiceType.XuatHang
-                ? db.Products.Where(p => p.Stock > 0).ToList()
-                : db.Products.ToList();
-        }
-
-        // If export: reduce stock; if import: increase stock
-        foreach (var item in invoice.Items)
-        {
-            var product = db.Products.Find(item.ProductCode);
-            if (product != null)
                 product.Stock = _invoiceType == InvoiceType.NhapHang
                     ? product.Stock + item.Quantity
-                    : Math.Max(0, product.Stock - item.Quantity);
+                    : product.Stock - item.Quantity;
         }
 
         db.Invoices.Add(invoice);
@@ -276,6 +291,7 @@ public class InvoicePage : UserControl, IAuthorizable
         MessageBox.Show(this, $"Đã lưu hóa đơn {invoice.Code}.", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
         _items.Clear();
         RefreshGrid();
+        LoadData(); 
     }
 
     public bool IsAuthorized(UserRole role)
