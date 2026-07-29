@@ -169,11 +169,11 @@ public class InvoicePage : UserControl, IAuthorizable
         _totalLabel.TextAlign = ContentAlignment.MiddleRight;
         _totalLabel.Padding = new Padding(0, 0, 16, 0);
 
-        var clearBtn = MakeBtn("✕  Làm mới", Theme.Danger, (s, e) => { _items.Clear(); RefreshGrid(); });
+        var clearBtn = MakeBtn("Làm mới", Theme.Danger, (s, e) => { _items.Clear(); RefreshGrid(); });
         clearBtn.Dock = DockStyle.Fill;
         clearBtn.Margin = new Padding(0, 0, 8, 0);
 
-        var saveBtn = MakeBtn("💾  Lưu hóa đơn", Theme.Green, (s, e) => SaveInvoice());
+        var saveBtn = MakeBtn("Lưu hóa đơn", Theme.Green, (s, e) => SaveInvoice());
         saveBtn.Dock = DockStyle.Fill;
 
         footer.Controls.Add(_totalLabel, 0, 0);
@@ -280,9 +280,13 @@ public class InvoicePage : UserControl, IAuthorizable
         {
             var product = db.Products.Find(item.ProductCode);
             if (product != null)
+            {
+                item.StockBefore = product.Stock;
                 product.Stock = _invoiceType == InvoiceType.NhapHang
                     ? product.Stock + item.Quantity
                     : product.Stock - item.Quantity;
+                item.StockAfter = product.Stock;
+            }
         }
 
         db.Invoices.Add(invoice);

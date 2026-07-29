@@ -42,8 +42,8 @@ public class InvoiceListPage : UserControl, IAuthorizable
             FlowDirection = FlowDirection.LeftToRight,
             WrapContents = false,
         };
-        var tabExport = MakeTabBtn("📤  Xuất hàng (Bán ra)", true);
-        var tabImport = MakeTabBtn("📥  Nhập hàng (Mua vào)", false);
+        var tabExport = MakeTabBtn("Xuất hàng (Bán ra)", true);
+        var tabImport = MakeTabBtn("Nhập hàng (Mua vào)", false);
         tabExport.Click += (s, e) => { _currentType = InvoiceType.XuatHang; SetTabActive(tabExport, tabImport); LoadData(); };
         tabImport.Click += (s, e) => { _currentType = InvoiceType.NhapHang; SetTabActive(tabImport, tabExport); LoadData(); };
         tabBar.Controls.Add(tabExport);
@@ -57,9 +57,9 @@ public class InvoiceListPage : UserControl, IAuthorizable
             WrapContents = false,
             Margin = new Padding(0, 8, 0, 0),
         };
-        _btnNewInvoice = MakeBtn("＋ Tạo hóa đơn mới", Theme.Primary, (s, e) => _mainForm.SwitchToSellPage(InvoiceType.XuatHang));
-        var btnNewImport = MakeBtn("＋ Nhập hàng mới", Color.FromArgb(52, 120, 180), (s, e) => _mainForm.SwitchToSellPage(InvoiceType.NhapHang));
-        _btnExport = MakeBtn("⬇  Xuất Excel", Color.FromArgb(39, 153, 78), BtnExport_Click);
+        _btnNewInvoice = MakeBtn("Tạo hóa đơn mới", Theme.Primary, (s, e) => _mainForm.SwitchToSellPage(InvoiceType.XuatHang));
+        var btnNewImport = MakeBtn("Nhập hàng mới", Color.FromArgb(52, 120, 180), (s, e) => _mainForm.SwitchToSellPage(InvoiceType.NhapHang));
+        _btnExport = MakeBtn("Xuất Excel", Color.FromArgb(39, 153, 78), BtnExport_Click);
 
         toolbar.Controls.Add(_btnNewInvoice);
         toolbar.Controls.Add(WithMargin(btnNewImport, left: 8));

@@ -79,7 +79,7 @@ public class Invoice
     [Column(TypeName = "decimal(18,2)")]
     public decimal Total { get; set; }
 
-    public InvoiceStatus Status { get; set; } = InvoiceStatus.DaThanhToan;  // đổi từ string sang enum
+    public InvoiceStatus Status { get; set; } = InvoiceStatus.DaThanhToan;  
 
     public List<InvoiceItem> Items { get; set; } = new();
 }
@@ -96,25 +96,28 @@ public class InvoiceItem
 {
     [Key]
     public int Id { get; set; }
-    
+
     [Required, MaxLength(50)]
     public string InvoiceCode { get; set; } = "";
     [ForeignKey(nameof(InvoiceCode))]
     public Invoice? Invoice { get; set; }
-    
+
     [MaxLength(50)]
     public string ProductCode { get; set; } = "";
     [ForeignKey(nameof(ProductCode))]
     public Product? Product { get; set; }
-    
+
     [MaxLength(200)]
-    public string ProductName { get; set; } = ""; 
-    
+    public string ProductName { get; set; } = "";
+
     public int Quantity { get; set; }
-    
+
     [Column(TypeName = "decimal(18,2)")]
-    public decimal Price { get; set; } 
-    
+    public decimal Price { get; set; }
+
+    public int StockBefore { get; set; }
+    public int StockAfter { get; set; }
+
     [NotMapped]
     public decimal Total => Quantity * Price;
 }
