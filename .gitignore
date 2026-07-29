@@ -1,0 +1,9 @@
+# Ignore build outputs
+bin/
+obj/
+
+# Visual Studio / IDE temporary files
+.vs/
+*.user
+*.userosscache
+*.sln.docstates
