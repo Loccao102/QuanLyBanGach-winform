@@ -3,6 +3,7 @@ using BanGachApp.Interfaces;
 using BanGachApp.Models;
 using BanGachApp.Services;
 using BanGachApp.UI;
+using Microsoft.EntityFrameworkCore;
 
 namespace BanGachApp.Pages;
 
@@ -44,7 +45,42 @@ public partial class InvoiceListPage : UserControl, IAuthorizable
             e.PaintBackground(e.CellBounds, true);
             StatusBadge.Draw(e.Graphics!, e.CellBounds, e.Value, dgvInvoices.DefaultCellStyle.Font!);
             e.Handled = true;
-        }; 
+        };
+
+        dgvInvoices.CellContentClick += DgvInvoices_CellContentClick;
+        dgvInvoices.CellDoubleClick += DgvInvoices_CellDoubleClick;
+    }
+
+    private void DgvInvoices_CellContentClick(object? sender, DataGridViewCellEventArgs e)
+    {
+        if (e.RowIndex < 0 || e.ColumnIndex != colView.Index) return;
+        OpenInvoiceDetail(e.RowIndex);
+    }
+
+    private void DgvInvoices_CellDoubleClick(object? sender, DataGridViewCellEventArgs e)
+    {
+        if (e.RowIndex < 0) return;
+        OpenInvoiceDetail(e.RowIndex);
+    }
+
+    private void OpenInvoiceDetail(int rowIndex)
+    {
+        var code = dgvInvoices.Rows[rowIndex].Cells[colCode.Index].Value?.ToString();
+        if (string.IsNullOrEmpty(code)) return;
+
+        using var db = new AppDbContext();
+        var invoice = db.Invoices
+            .Include(i => i.Items)
+            .FirstOrDefault(i => i.Code == code);
+
+        if (invoice == null)
+        {
+            MessageBox.Show(this, "Không tìm thấy hóa đơn.", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        using var detailForm = new InvoiceDetailForm(invoice);
+        detailForm.ShowDialog(this);
     }
 
     private static void SetTabStyle(Button active, Button inactive)

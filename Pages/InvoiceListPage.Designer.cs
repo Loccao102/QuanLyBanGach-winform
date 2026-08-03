@@ -43,6 +43,8 @@ partial class InvoiceListPage
         colCustomerName = new DataGridViewTextBoxColumn();
         colTotal = new DataGridViewTextBoxColumn();
         colStatus = new DataGridViewTextBoxColumn();
+        colView = new DataGridViewButtonColumn();
+
         pnlHeader.SuspendLayout();
         pnlMain.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)dgvInvoices).BeginInit();
@@ -84,6 +86,16 @@ partial class InvoiceListPage
         txtSearch.PlaceholderText = "Tìm theo mã HĐ, tên đối tác...";
         txtSearch.Size = new Size(220, 25);
         txtSearch.TabIndex = 1;
+        // colView
+        // 
+        colView.HeaderText = "";
+        colView.Name = "colView";
+        colView.ReadOnly = true;
+        colView.Text = "🔍 Xem";
+        colView.UseColumnTextForButtonValue = true;
+        colView.FlatStyle = FlatStyle.Flat;
+        colView.Width = 90;
+        // 
         // 
         // btnTabExport
         // 
@@ -267,4 +279,5 @@ partial class InvoiceListPage
     private System.Windows.Forms.DataGridViewTextBoxColumn colCustomerName;
     private System.Windows.Forms.DataGridViewTextBoxColumn colTotal;
     private System.Windows.Forms.DataGridViewTextBoxColumn colStatus;
+    private System.Windows.Forms.DataGridViewButtonColumn colView;
 }
