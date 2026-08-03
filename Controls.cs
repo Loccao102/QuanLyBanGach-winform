@@ -55,10 +55,16 @@ public class StatCard : RoundedPanel
     private readonly Panel _iconChip = new();
     private Color _accent = Theme.Blue;
 
-    public string Title { set => _titleLabel.Text = value; }
-    public string Value { set => _valueLabel.Text = value; }
-    public string SubtitleText { set => _subtitleLabel.Text = value; }
+    public string Title { get => _titleLabel.Text; set => _titleLabel.Text = value; }
+    public string Value { get => _valueLabel.Text; set => _valueLabel.Text = value; }
+    public string ValueText { get => _valueLabel.Text; set => _valueLabel.Text = value; }
+    public string SubtitleText { get => _subtitleLabel.Text; set => _subtitleLabel.Text = value; }
     public Color Accent
+    {
+        get => _accent;
+        set { _accent = value; _iconChip.Invalidate(); }
+    }
+    public Color AccentColor
     {
         get => _accent;
         set { _accent = value; _iconChip.Invalidate(); }
@@ -110,6 +116,24 @@ public class MiniLineChart : Control
     public Color LineColor { get; set; } = Theme.Primary;
 
     public MiniLineChart() { DoubleBuffered = true; }
+
+    public void SetData(IEnumerable<float> data)
+    {
+        var list = data.ToList();
+        Points.Clear();
+        for (int i = 0; i < list.Count; i++)
+        {
+            string label = i == list.Count - 1 ? "Hôm nay" : $"T-{list.Count - 1 - i}";
+            Points.Add((label, list[i]));
+        }
+        Invalidate();
+    }
+
+    public void SetData(List<(string Label, float Value)> points)
+    {
+        Points = points ?? new();
+        Invalidate();
+    }
 
     protected override void OnPaint(PaintEventArgs e)
     {

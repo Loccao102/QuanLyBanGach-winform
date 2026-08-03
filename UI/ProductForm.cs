@@ -46,7 +46,7 @@ public class ProductForm : Form
         Controls.Add(_cmbCategory);
 
         Controls.Add(new Label { Text = "Tên sản phẩm:", Location = new Point(20, y += 40), AutoSize = true });
-        _txtName = new TextBox { Location = new Point(20, y += 25), Width = 340, Text = ProductData.Category };
+        _txtName = new TextBox { Location = new Point(20, y += 25), Width = 340, Text = ProductData.Name };
         Controls.Add(_txtName);
 
         Controls.Add(new Label { Text = "Giá bán (*):", Location = new Point(20, y += 40), AutoSize = true });

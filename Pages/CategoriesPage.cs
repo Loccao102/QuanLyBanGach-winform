@@ -1,96 +1,93 @@
-﻿using BanGachApp.Data;
+using BanGachApp.Data;
 using BanGachApp.Interfaces;
 using BanGachApp.Models;
 using BanGachApp.UI;
 
 namespace BanGachApp.Pages;
 
-public class CategoriesPage : UserControl, IAuthorizable
+public partial class CategoriesPage : UserControl, IAuthorizable
 {
-    private readonly DataGridView _grid = new();
-    private readonly Button _btnAdd;
-    private readonly Button _btnEdit;
-    private readonly Button _btnDelete;
-
     public CategoriesPage()
     {
-        Dock = DockStyle.Fill;
-        BackColor = Theme.Background;
+        InitializeComponent();
+        GridStyle.Apply(dgvCategories);
 
-        var root = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            Padding = new Padding(24, 16, 24, 24),
-        };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        // Wiring
+        txtSearch.TextChanged += (s, e) => LoadData();
+        btnAdd.Click += BtnAdd_Click;
+        btnEdit.Click += BtnEdit_Click;
+        btnDelete.Click += BtnDelete_Click;
 
-        var toolbar = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false };
-        _btnAdd = MakeBtn("+ Thêm danh mục", Theme.Primary, BtnAdd_Click);
-        _btnEdit = MakeBtn("✎  Sửa", Theme.Orange, BtnEdit_Click);
-        _btnDelete = MakeBtn("✕  Xóa", Theme.Danger, BtnDelete_Click);
-        toolbar.Controls.Add(_btnAdd);
-        toolbar.Controls.Add(Spaced(_btnEdit));
-        toolbar.Controls.Add(Spaced(_btnDelete));
-
-        _grid.Dock = DockStyle.Fill;
-        _grid.AutoGenerateColumns = false;
-        _grid.AllowUserToAddRows = false;
-        _grid.ReadOnly = true;
-        _grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        GridStyle.Apply(_grid);
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "Id", HeaderText = "ID", Width = 60 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "Name", HeaderText = "Tên danh mục", AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
-
-        var card = new RoundedPanel { Dock = DockStyle.Fill, Margin = new Padding(0, 8, 0, 0) };
-        card.Controls.Add(_grid);
-
-        root.Controls.Add(toolbar, 0, 0);
-        root.Controls.Add(card, 0, 1);
-        Controls.Add(root);
+        dgvCategories.SelectionChanged += DgvCategories_SelectionChanged;
+        btnQuickSave.Click += BtnQuickSave_Click;
+        btnCancelDetail.Click += (s, e) => ClearDetail();
     }
-
-    private static Button MakeBtn(string text, Color bg, EventHandler handler)
-    {
-        var btn = new Button
-        {
-            Text = text,
-            Height = 36,
-            AutoSize = true,
-            MinimumSize = new Size(120, 36),
-            FlatStyle = FlatStyle.Flat,
-            BackColor = bg,
-            ForeColor = Color.White,
-            Font = Theme.Font(9.5f, FontStyle.Bold),
-            Cursor = Cursors.Hand,
-            Margin = new Padding(0),
-        };
-        btn.FlatAppearance.BorderSize = 0;
-        btn.Click += handler;
-        return btn;
-    }
-
-    private static Control Spaced(Control c) { c.Margin = new Padding(8, 0, 0, 0); return c; }
 
     public bool IsAuthorized(UserRole role)
     {
         return true;
     }
+
     protected override void OnVisibleChanged(EventArgs e)
     {
         base.OnVisibleChanged(e);
         if (!Visible) return;
         var isAdmin = Session.CurrentUser?.Role == UserRole.Admin;
-        _btnAdd.Visible = _btnEdit.Visible = _btnDelete.Visible = isAdmin;
+        btnAdd.Visible = btnEdit.Visible = btnDelete.Visible = grpDetail.Visible = isAdmin;
         LoadData();
     }
 
     private void LoadData()
     {
+        var q = txtSearch.Text.Trim().ToLower();
         using var db = new AppDbContext();
-        _grid.DataSource = db.Categories.ToList();
+        var list = db.Categories.ToList();
+        dgvCategories.DataSource = q.Length > 0
+            ? list.Where(c => c.Name.ToLower().Contains(q)).ToList()
+            : list;
+        ClearDetail();
+    }
+
+    private void DgvCategories_SelectionChanged(object? sender, EventArgs e)
+    {
+        if (dgvCategories.CurrentRow?.DataBoundItem is Category cat)
+        {
+            txtDetailId.Text = cat.Id.ToString();
+            txtDetailName.Text = cat.Name;
+        }
+    }
+
+    private void ClearDetail()
+    {
+        txtDetailId.Text = "";
+        txtDetailName.Text = "";
+    }
+
+    private void BtnQuickSave_Click(object? sender, EventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(txtDetailName.Text))
+        {
+            MessageBox.Show("Tên danh mục không được để trống!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        using var db = new AppDbContext();
+        if (int.TryParse(txtDetailId.Text, out int id) && id > 0)
+        {
+            var existing = db.Categories.Find(id);
+            if (existing != null)
+            {
+                existing.Name = txtDetailName.Text.Trim();
+                db.SaveChanges();
+            }
+        }
+        else
+        {
+            db.Categories.Add(new Category { Name = txtDetailName.Text.Trim() });
+            db.SaveChanges();
+        }
+
+        LoadData();
     }
 
     private void BtnAdd_Click(object? sender, EventArgs e)
@@ -105,7 +102,7 @@ public class CategoriesPage : UserControl, IAuthorizable
 
     private void BtnEdit_Click(object? sender, EventArgs e)
     {
-        if (_grid.CurrentRow?.DataBoundItem is not Category selected) return;
+        if (dgvCategories.CurrentRow?.DataBoundItem is not Category selected) return;
         using var db = new AppDbContext();
         var cat = db.Categories.Find(selected.Id);
         if (cat == null) return;
@@ -117,7 +114,7 @@ public class CategoriesPage : UserControl, IAuthorizable
 
     private void BtnDelete_Click(object? sender, EventArgs e)
     {
-        if (_grid.CurrentRow?.DataBoundItem is not Category selected) return;
+        if (dgvCategories.CurrentRow?.DataBoundItem is not Category selected) return;
         if (MessageBox.Show($"Xóa danh mục \"{selected.Name}\"?", "Xác nhận",
             MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
         using var db = new AppDbContext();
@@ -125,4 +122,6 @@ public class CategoriesPage : UserControl, IAuthorizable
         if (c != null) { db.Categories.Remove(c); db.SaveChanges(); }
         LoadData();
     }
+
+    
 }

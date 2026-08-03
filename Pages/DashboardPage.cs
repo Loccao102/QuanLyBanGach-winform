@@ -2,350 +2,164 @@ using BanGachApp.Data;
 using BanGachApp.Interfaces;
 using BanGachApp.Models;
 using BanGachApp.UI;
-using System.Drawing.Drawing2D;
 
 namespace BanGachApp.Pages;
 
-public class DashboardPage : UserControl, IAuthorizable
+public partial class DashboardPage : UserControl, IAuthorizable
 {
-    private readonly TableLayoutPanel _statsRow = new();
-    private readonly TableLayoutPanel _chartsRow = new();
-    private readonly TableLayoutPanel _recentInvoicesRow = new();
-    private readonly TableLayoutPanel _topProductsRow = new();
+    private static readonly Color PositiveColor = Color.FromArgb(37, 99, 235);
+    private static readonly Color NegativeColor = Color.FromArgb(220, 38, 38);
+    private static readonly Color XuatColor = Color.FromArgb(22, 163, 74);
+    private static readonly Color NhapColor = Color.FromArgb(217, 119, 6);
 
     public DashboardPage()
     {
-        Dock = DockStyle.Fill;
-        BackColor = Theme.Background;
-        Padding = new Padding(24);
-        AutoScroll = true;
-
-        var layout = new TableLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 960,
-            ColumnCount = 1,
-            RowCount = 4,
-        };
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 110));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 300));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 270));
-        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 230));
-        Controls.Add(layout);
-
-        _statsRow.Dock = DockStyle.Fill;
-        _statsRow.ColumnCount = 4;
-        _statsRow.RowCount = 1;
-        for (int i = 0; i < 4; i++) _statsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
-
-        _chartsRow.Dock = DockStyle.Fill;
-        _chartsRow.ColumnCount = 2;
-        _chartsRow.RowCount = 1;
-        _chartsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 62));
-        _chartsRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 38));
-        _chartsRow.Margin = new Padding(0, 16, 0, 0);
-
-        _recentInvoicesRow.Dock = DockStyle.Fill;
-        _recentInvoicesRow.ColumnCount = 1;
-        _recentInvoicesRow.RowCount = 1;
-        _recentInvoicesRow.Margin = new Padding(0, 16, 0, 0);
-
-        _topProductsRow.Dock = DockStyle.Fill;
-        _topProductsRow.ColumnCount = 1;
-        _topProductsRow.RowCount = 1;
-        _topProductsRow.Margin = new Padding(0, 16, 0, 0);
-
-        layout.Controls.Add(_statsRow, 0, 0);
-        layout.Controls.Add(_chartsRow, 0, 1);
-        layout.Controls.Add(_recentInvoicesRow, 0, 2);
-        layout.Controls.Add(_topProductsRow, 0, 3);
+        InitializeComponent();
+        GridStyle.Apply(dgvRecentInvoices);
+        dgvRecentInvoices.CellFormatting += DgvRecentInvoices_CellFormatting;
     }
+
+    public bool IsAuthorized(UserRole role) => true;
 
     protected override void OnVisibleChanged(EventArgs e)
     {
         base.OnVisibleChanged(e);
-        if (Visible) LoadData();
+        if (Visible) LoadDashboardData();
     }
 
-    private void LoadData()
+    private void LoadDashboardData()
     {
         using var db = new AppDbContext();
 
-        var productsCount = db.Products.Count();
-        var customersCount = db.Customers.Count();
-        var invoicesCount = db.Invoices.Count();
+        var xuatInvoices = db.Invoices.Where(i => i.Type == InvoiceType.XuatHang).ToList();
+        var nhapInvoices = db.Invoices.Where(i => i.Type == InvoiceType.NhapHang).ToList();
 
-        var monthStart = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+        var totalXuat = xuatInvoices.Sum(i => i.Total);
+        var totalNhap = nhapInvoices.Sum(i => i.Total);
+        var totalRevenue = totalXuat - totalNhap; // Doanh thu ròng = Tiền bán ra - Tiền nhập vào
 
-        var monthXuat = db.Invoices
-            .Where(i => i.Type == InvoiceType.XuatHang && i.Status != InvoiceStatus.DaHuy && i.Date >= monthStart)
-            .Sum(i => (decimal?)i.Total) ?? 0;
+        var invoiceCount = xuatInvoices.Count;
+        var productCount = db.Products.Count();
+        var customerCount = db.Customers.Count();
 
-        var monthNhap = db.Invoices
-            .Where(i => i.Type == InvoiceType.NhapHang && i.Status != InvoiceStatus.DaHuy && i.Date >= monthStart)
-            .Sum(i => (decimal?)i.Total) ?? 0;
+        cardRevenue.ValueText = $"{totalRevenue:#,0} đ";
+        cardRevenue.AccentColor = totalRevenue < 0 ? NegativeColor : PositiveColor;
 
-        var monthRevenue = monthXuat - monthNhap;
+        cardInvoices.ValueText = invoiceCount.ToString("N0");
+        cardProducts.ValueText = productCount.ToString("N0");
+        cardCustomers.ValueText = customerCount.ToString("N0");
 
-        _statsRow.Controls.Clear();
-        _statsRow.Controls.Add(MakeCard("TỔNG SẢN PHẨM", productsCount.ToString(), "Mặt hàng", Theme.Blue), 0, 0);
-        _statsRow.Controls.Add(MakeCard("TỔNG KHÁCH HÀNG", customersCount.ToString(), "Khách hàng", Theme.Green), 1, 0);
-        _statsRow.Controls.Add(MakeCard("TỔNG HÓA ĐƠN", invoicesCount.ToString(), "Hóa đơn", Theme.Orange), 2, 0);
-        _statsRow.Controls.Add(MakeCard("DOANH THU", $"{monthRevenue:#,0} đ", "Tháng này", Theme.Purple), 3, 0);
+        // ---- Chart 7 ngày gần nhất: doanh thu ròng mỗi ngày, label là ngày thật ----
+        var now = DateTime.Now.Date;
+        var chartPoints = new List<(string Label, float Value)>();
 
-        foreach (Control c in _statsRow.Controls) c.Margin = new Padding(0, 0, 16, 0);
-        _statsRow.Controls[_statsRow.Controls.Count - 1].Margin = new Padding(0);
-
-        BuildChartsRow(db);
-        BuildRecentInvoices(db.Invoices.OrderByDescending(i => i.Date).Take(10).ToList());
-        BuildTopProducts(db);
-    }
-
-    private StatCard MakeCard(string title, string value, string subtitle, Color accent)
-    {
-        var card = new StatCard { Dock = DockStyle.Fill, Accent = accent };
-        card.Title = title;
-        card.Value = value;
-        card.SubtitleText = subtitle;
-        return card;
-    }
-
-    private void BuildChartsRow(AppDbContext db)
-    {
-        _chartsRow.Controls.Clear();
-
-        // ---------- Doanh thu 7 ngày gần nhất (xuất - nhập, theo ngày) ----------
-        var today = DateTime.Today;
-        var sevenDaysAgo = today.AddDays(-6);
-
-        var invoicesInRange = db.Invoices
-            .Where(i => i.Status != InvoiceStatus.DaHuy
-                     && i.Date >= sevenDaysAgo && i.Date < today.AddDays(1))
-            .Select(i => new { i.Date, i.Total, i.Type })
-            .AsEnumerable()
-            .GroupBy(i => i.Date.Date)
-            .ToDictionary(
-                g => g.Key,
-                g => g.Where(x => x.Type == InvoiceType.XuatHang).Sum(x => x.Total)
-                    - g.Where(x => x.Type == InvoiceType.NhapHang).Sum(x => x.Total));
-
-        var points = new List<(string, float)>();
-        for (int i = 0; i < 7; i++)
+        for (int i = 6; i >= 0; i--)
         {
-            var day = sevenDaysAgo.AddDays(i);
-            var label = day.ToString("dd/MM");
-            var value = invoicesInRange.TryGetValue(day, out var net) ? (float)net : 0f;
-            points.Add((label, value));
+            var day = now.AddDays(-i);
+            var dayXuat = (float)xuatInvoices.Where(inv => inv.Date.Date == day).Sum(inv => inv.Total);
+            var dayNhap = (float)nhapInvoices.Where(inv => inv.Date.Date == day).Sum(inv => inv.Total);
+            chartPoints.Add((day.ToString("dd/MM"), dayXuat - dayNhap));
         }
 
-        var lineCard = new RoundedPanel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 16, 0) };
-        var lineTitle = new Label { Text = "DOANH THU 7 NGÀY GẦN NHẤT", Dock = DockStyle.Top, Height = 26, Font = Theme.Font(9f, FontStyle.Bold), ForeColor = Theme.TextSecondary };
-        var lineChart = new MiniLineChart
+        miniChart.SetData(chartPoints);
+
+        // ---- Danh sách gần nhất: gộp cả Xuất lẫn Nhập ----
+        var recent = xuatInvoices.Select(i => new
         {
-            Dock = DockStyle.Fill,
-            LineColor = Theme.Primary,
-            Points = points
-        };
-        lineCard.Controls.Add(lineChart);
-        lineCard.Controls.Add(lineTitle);
-
-        // ---------- Tỷ lệ Xuất / Nhập ----------
-        var xuatTotal = db.Invoices
-            .Where(i => i.Type == InvoiceType.XuatHang && i.Status != InvoiceStatus.DaHuy)
-            .Sum(i => (decimal?)i.Total) ?? 0;
-        var nhapTotal = db.Invoices
-            .Where(i => i.Type == InvoiceType.NhapHang && i.Status != InvoiceStatus.DaHuy)
-            .Sum(i => (decimal?)i.Total) ?? 0;
-        var totalXN = xuatTotal + nhapTotal;
-
-        var segments = new List<(string Label, float Value, Color Color)>();
-        if (totalXN > 0)
-        {
-            segments.Add(("Xuất hàng", (float)(xuatTotal / totalXN * 100), Theme.Blue));
-            segments.Add(("Nhập hàng", (float)(nhapTotal / totalXN * 100), Theme.Orange));
-        }
-        else
-        {
-            segments.Add(("Chưa có dữ liệu", 100, Theme.TextSecondary));
-        }
-
-        var donutCard = new RoundedPanel { Dock = DockStyle.Fill };
-        var donutTitle = new Label { Text = "TỶ LỆ XUẤT / NHẬP", Dock = DockStyle.Top, Height = 26, Font = Theme.Font(9f, FontStyle.Bold), ForeColor = Theme.TextSecondary };
-        var donutBody = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2 };
-        donutBody.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55));
-        donutBody.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45));
-
-        var donut = new DonutChart { Dock = DockStyle.Fill, Segments = segments };
-
-        var legend = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false };
-        foreach (var seg in segments)
-        {
-            var item = new FlowLayoutPanel { AutoSize = true, Margin = new Padding(0, 8, 0, 0) };
-            var dot = new Panel { Size = new Size(10, 10), Margin = new Padding(0, 5, 6, 0) };
-            dot.Paint += (s, e) =>
+            i.Code,
+            i.Date,
+            DateStr = i.Date.ToString("dd/MM/yyyy HH:mm"),
+            i.CustomerName,
+            i.Total,
+            TypeText = "Xuất",
+            IsXuat = true
+        })
+            .Concat(nhapInvoices.Select(i => new
             {
-                using var b = new SolidBrush(seg.Color);
-                e.Graphics.FillEllipse(b, 0, 0, 9, 9);
-            };
-            var lbl = new Label { Text = $"{seg.Label}   {seg.Value:0}%", AutoSize = true, Font = Theme.Font(9f), ForeColor = Theme.TextPrimary };
-            item.Controls.Add(dot);
-            item.Controls.Add(lbl);
-            legend.Controls.Add(item);
-        }
-
-        donutBody.Controls.Add(donut, 0, 0);
-        donutBody.Controls.Add(legend, 1, 0);
-        donutCard.Controls.Add(donutBody);
-        donutCard.Controls.Add(donutTitle);
-
-        _chartsRow.Controls.Add(lineCard, 0, 0);
-        _chartsRow.Controls.Add(donutCard, 1, 0);
-    }
-
-    private void BuildRecentInvoices(List<Invoice> recent)
-    {
-        _recentInvoicesRow.Controls.Clear();
-
-        var card = new RoundedPanel { Dock = DockStyle.Fill };
-        var title = new Label { Text = "HÓA ĐƠN GẦN ĐÂY", Dock = DockStyle.Top, Height = 26, Font = Theme.Font(9f, FontStyle.Bold), ForeColor = Theme.TextSecondary };
-
-        var grid = new DataGridView { Dock = DockStyle.Fill };
-        GridStyle.Apply(grid);
-        grid.Columns.Add("Code", "Mã hóa đơn");
-        grid.Columns.Add("Date", "Ngày tạo");
-        var typeCol = new DataGridViewTextBoxColumn { Name = "Type", HeaderText = "Loại" };
-        grid.Columns.Add(typeCol);
-        grid.Columns.Add("Customer", "Khách hàng");
-        grid.Columns.Add("Total", "Tổng tiền");
-        var statusCol = new DataGridViewTextBoxColumn { Name = "Status", HeaderText = "Trạng thái" };
-        grid.Columns.Add(statusCol);
-
-        grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Theme.CardBackground;
-        grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = Theme.TextSecondary;
-        foreach (var inv in recent)
-            grid.Rows.Add(inv.Code, inv.Date.ToString("dd/MM/yyyy HH:mm"), inv.Type, inv.CustomerName, $"{inv.Total:#,0}", inv.Status);
-
-        grid.CellPainting += (s, e) =>
-        {
-            if (e.RowIndex < 0) return;
-
-            if (e.ColumnIndex == statusCol.Index)
-            {
-                e.PaintBackground(e.CellBounds, true);
-                StatusBadge.Draw(e.Graphics!, e.CellBounds, e.Value, grid.DefaultCellStyle.Font!);
-                e.Handled = true;
-            }
-            else if (e.ColumnIndex == typeCol.Index)
-            {
-                e.PaintBackground(e.CellBounds, true);
-                TypeBadge.Draw(e.Graphics!, e.CellBounds, e.Value, grid.DefaultCellStyle.Font!);
-                e.Handled = true;
-            }
-        };
-
-        card.Controls.Add(grid);
-        card.Controls.Add(title);
-
-        _recentInvoicesRow.Controls.Add(card, 0, 0);
-    }
-
-    private void BuildTopProducts(AppDbContext db)
-    {
-        _topProductsRow.Controls.Clear();
-
-        var card = new RoundedPanel { Dock = DockStyle.Fill };
-        var title = new Label { Text = "TOP 5 SẢN PHẨM BÁN CHẠY", Dock = DockStyle.Top, Height = 26, Font = Theme.Font(9f, FontStyle.Bold), ForeColor = Theme.TextSecondary };
-
-        var topProducts = db.Invoices
-            .Where(i => i.Type == InvoiceType.XuatHang && i.Status != InvoiceStatus.DaHuy)
-            .SelectMany(i => i.Items)
-            .GroupBy(x => x.ProductCode)
-            .Select(g => new
-            {
-                Name = g.Select(x => x.ProductName).FirstOrDefault(n => !string.IsNullOrEmpty(n)) ?? g.Key,
-                Revenue = g.Sum(x => x.Quantity * x.Price)
-            })
-            .OrderByDescending(x => x.Revenue)
-            .Take(5)
+                i.Code,
+                i.Date,
+                DateStr = i.Date.ToString("dd/MM/yyyy HH:mm"),
+                i.CustomerName,
+                i.Total,
+                TypeText = "Nhập",
+                IsXuat = false
+            }))
+            .OrderByDescending(i => i.Date)
+            .Take(8)
             .ToList();
 
-        var body = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = Math.Max(topProducts.Count, 1) };
+        dgvRecentInvoices.DataSource = recent;
 
-        var palette = new[] { Theme.Blue, Theme.Green, Theme.Orange, Theme.Purple, Theme.Danger };
+        // ---- Donut: tỷ lệ Xuất / Nhập ----
+        donutChart.Segments = new List<(string Label, float Value, Color Color)>
+        {
+            ("Xuất hàng", (float)totalXuat, XuatColor),
+            ("Nhập hàng", (float)totalNhap, NhapColor),
+        };
+        donutChart.Invalidate();
 
-        if (topProducts.Count == 0)
+        BuildDonutLegend(totalXuat, totalNhap);
+    }
+
+    private void BuildDonutLegend(decimal totalXuat, decimal totalNhap)
+    {
+        pnlDonutLegend.Controls.Clear();
+        var total = totalXuat + totalNhap;
+
+        void AddItem(string name, decimal value, Color color)
         {
-            body.Controls.Add(new Label { Text = "Chưa có dữ liệu", Dock = DockStyle.Fill, ForeColor = Theme.TextSecondary, TextAlign = ContentAlignment.MiddleLeft });
-        }
-        else
-        {
-            decimal max = topProducts.Max(x => x.Revenue);
-            for (int i = 0; i < topProducts.Count; i++)
+            var pct = total <= 0 ? 0 : value / total * 100m;
+
+            var row = new Panel { Width = 260, Height = 42, Margin = new Padding(0, 4, 0, 4) };
+            var dot = new Panel { BackColor = color, Size = new Size(10, 10), Location = new Point(0, 5) };
+            var lbl = new Label
             {
-                var rank = i + 1;
-                var name = topProducts[i].Name;
-                var revenue = topProducts[i].Revenue;
-                var color = palette[i % palette.Length];
-                var ratio = max > 0 ? (float)(revenue / max) : 0f;
+                AutoSize = true,
+                Location = new Point(18, 0),
+                Font = new Font(Theme.Font(9f), FontStyle.Bold),
+                Text = $"{name}: {pct:0.#}%"
+            };
+            var lblValue = new Label
+            {
+                AutoSize = true,
+                Location = new Point(18, 18),
+                Font = Theme.Font(8.5f),
+                ForeColor = Theme.TextSecondary,
+                Text = $"{value:#,0} đ"
+            };
 
-                var row = new Panel { Dock = DockStyle.Fill, Height = 38, Margin = new Padding(0, 2, 0, 6) };
-                row.Paint += (s, e) =>
-                {
-                    var g = e.Graphics;
-                    g.SmoothingMode = SmoothingMode.AntiAlias;
-
-                    using var nameFont = Theme.Font(9f, FontStyle.Bold);
-                    using var valFont = Theme.Font(8.5f);
-                    using var nameBrush = new SolidBrush(Theme.TextPrimary);
-                    using var valBrush = new SolidBrush(Theme.TextSecondary);
-
-                    var nameText = $"{rank}. {name}";
-                    var valText = $"{revenue:#,0} đ";
-                    var valSize = g.MeasureString(valText, valFont);
-
-                    g.DrawString(nameText, nameFont, nameBrush, 0, 0);
-                    g.DrawString(valText, valFont, valBrush, row.Width - valSize.Width, 2);
-
-                    int barY = 22, barHeight = 8;
-                    var bgRect = new Rectangle(0, barY, row.Width, barHeight);
-                    using var bgPath = RoundedRect(bgRect, barHeight);
-                    using var bgBrush = new SolidBrush(Theme.WithAlpha(Theme.TextSecondary, 25));
-                    g.FillPath(bgBrush, bgPath);
-
-                    int barWidth = Math.Max((int)(row.Width * ratio), ratio > 0 ? barHeight : 0);
-                    if (barWidth > 0)
-                    {
-                        var fgRect = new Rectangle(0, barY, barWidth, barHeight);
-                        using var fgPath = RoundedRect(fgRect, barHeight);
-                        using var fgBrush = new SolidBrush(color);
-                        g.FillPath(fgBrush, fgPath);
-                    }
-                };
-                body.Controls.Add(row);
-            }
+            row.Controls.Add(dot);
+            row.Controls.Add(lbl);
+            row.Controls.Add(lblValue);
+            pnlDonutLegend.Controls.Add(row);
         }
 
-        card.Controls.Add(body);
-        card.Controls.Add(title);
-
-        _topProductsRow.Controls.Add(card, 0, 0);
+        AddItem("Xuất hàng", totalXuat, XuatColor);
+        AddItem("Nhập hàng", totalNhap, NhapColor);
     }
 
-    private static GraphicsPath RoundedRect(Rectangle bounds, int diameter)
+    private void DgvRecentInvoices_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
     {
-        var path = new GraphicsPath();
-        var d = Math.Min(diameter, Math.Min(bounds.Width, bounds.Height));
-        if (d <= 0) { path.AddRectangle(bounds); return path; }
-        path.AddArc(bounds.X, bounds.Y, d, d, 180, 90);
-        path.AddArc(bounds.Right - d, bounds.Y, d, d, 270, 90);
-        path.AddArc(bounds.Right - d, bounds.Bottom - d, d, d, 0, 90);
-        path.AddArc(bounds.X, bounds.Bottom - d, d, d, 90, 90);
-        path.CloseFigure();
-        return path;
-    }
+        if (e.RowIndex < 0) return;
+        var row = dgvRecentInvoices.Rows[e.RowIndex];
+        if (row.DataBoundItem == null) return;
 
-    public bool IsAuthorized(UserRole role)
-    {
-        return role == UserRole.Admin;
+        var isXuatProp = row.DataBoundItem.GetType().GetProperty("IsXuat");
+        if (isXuatProp == null) return;
+        var isXuat = (bool)(isXuatProp.GetValue(row.DataBoundItem) ?? true);
+
+        var colName = dgvRecentInvoices.Columns[e.ColumnIndex].Name;
+
+        if (colName == "colTotal" && e.Value is decimal total)
+        {
+            e.CellStyle.ForeColor = isXuat ? XuatColor : NhapColor;
+            e.Value = isXuat ? $"+{total:#,0}" : $"-{total:#,0}";
+            e.FormattingApplied = true;
+        }
+        else if (colName == "colType")
+        {
+            e.CellStyle.ForeColor = isXuat ? XuatColor : NhapColor;
+            e.CellStyle.Font = new Font(dgvRecentInvoices.Font, FontStyle.Bold);
+        }
     }
 }

@@ -6,107 +6,114 @@ using BanGachApp.UI;
 
 namespace BanGachApp.Pages;
 
-/// <summary>
-/// Trang quản lý khách hàng doanh nghiệp.
-/// Layout: TableLayoutPanel 2 rows (toolbar + grid).
-/// </summary>
-public class CustomersPage : UserControl, IAuthorizable
+public partial class CustomersPage : UserControl, IAuthorizable
 {
-    private readonly DataGridView _grid = new();
-    private readonly Button _btnAdd;
-    private readonly Button _btnEdit;
-    private readonly Button _btnDelete;
-    private readonly Button _btnExport;
+    private int _selectedCustomerId = 0;
 
     public CustomersPage()
     {
-        Dock = DockStyle.Fill;
-        BackColor = Theme.Background;
+        InitializeComponent();
+        GridStyle.Apply(dgvCustomers);
 
-        var root = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            Padding = new Padding(24, 16, 24, 24),
-        };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        // Wiring
+        txtSearch.TextChanged += (s, e) => LoadData();
+        btnAdd.Click += BtnAdd_Click;
+        btnEdit.Click += BtnEdit_Click;
+        btnDelete.Click += BtnDelete_Click;
+        btnExport.Click += BtnExport_Click;
 
-        // Toolbar
-        var toolbar = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-        };
-
-        _btnAdd    = MakeBtn("+ Thêm khách hàng", Theme.Primary, BtnAdd_Click);
-        _btnEdit   = MakeBtn("✎  Sửa", Theme.Orange, BtnEdit_Click);
-        _btnDelete = MakeBtn("✕  Xóa", Theme.Danger, BtnDelete_Click);
-        _btnExport = MakeBtn("⬇  Xuất Excel", Color.FromArgb(39, 153, 78), BtnExport_Click);
-
-        toolbar.Controls.Add(_btnAdd);
-        toolbar.Controls.Add(Spaced(_btnEdit));
-        toolbar.Controls.Add(Spaced(_btnDelete));
-        toolbar.Controls.Add(Spaced(_btnExport));
-
-        // Grid
-        _grid.Dock = DockStyle.Fill;
-        _grid.AutoGenerateColumns = false;
-        _grid.AllowUserToAddRows = false;
-        _grid.ReadOnly = true;
-        _grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        GridStyle.Apply(_grid);
-
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "Id",            HeaderText = "ID",            Width = 50 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "CompanyName",   HeaderText = "Tên công ty",   Width = 260 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "TaxCode",       HeaderText = "Mã số thuế",    Width = 130 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "ContactPerson", HeaderText = "Người liên hệ", Width = 160 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "Phone",         HeaderText = "Điện thoại",    Width = 130 });
-        _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "Address",       HeaderText = "Địa chỉ",       AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill });
-
-        var card = new RoundedPanel { Dock = DockStyle.Fill, Margin = new Padding(0, 8, 0, 0) };
-        card.Controls.Add(_grid);
-
-        root.Controls.Add(toolbar, 0, 0);
-        root.Controls.Add(card, 0, 1);
-        Controls.Add(root);
+        dgvCustomers.SelectionChanged += DgvCustomers_SelectionChanged;
+        btnQuickSave.Click += BtnQuickSave_Click;
+        btnCancelDetail.Click += (s, e) => ClearDetail();
     }
-
-    private static Button MakeBtn(string text, Color bg, EventHandler handler)
-    {
-        var btn = new Button
-        {
-            Text = text, Height = 36, AutoSize = true, MinimumSize = new Size(120, 36),
-            FlatStyle = FlatStyle.Flat, BackColor = bg, ForeColor = Color.White,
-            Font = Theme.Font(9.5f, FontStyle.Bold), Cursor = Cursors.Hand, Margin = new Padding(0),
-        };
-        btn.FlatAppearance.BorderSize = 0;
-        btn.Click += handler;
-        return btn;
-    }
-
-    private static Control Spaced(Control c) { c.Margin = new Padding(8, 0, 0, 0); return c; }
 
     public bool IsAuthorized(UserRole role)
     {
-        return true; // Admin and Employee
+        return true;
     }
+
     protected override void OnVisibleChanged(EventArgs e)
     {
         base.OnVisibleChanged(e);
         if (!Visible) return;
         var isAdmin = Session.CurrentUser?.Role == UserRole.Admin;
-        _btnAdd.Visible = _btnEdit.Visible = _btnDelete.Visible = _btnExport.Visible = isAdmin;
+        btnAdd.Visible = btnEdit.Visible = btnDelete.Visible = btnExport.Visible = grpDetail.Visible = isAdmin;
         LoadData();
     }
 
     private void LoadData()
     {
+        var q = txtSearch.Text.Trim().ToLower();
         using var db = new AppDbContext();
-        _grid.DataSource = db.Customers.ToList();
+        var list = db.Customers.ToList();
+        dgvCustomers.DataSource = q.Length > 0
+            ? list.Where(c => c.CompanyName.ToLower().Contains(q)
+                           || c.TaxCode.ToLower().Contains(q)
+                           || c.Phone.ToLower().Contains(q)).ToList()
+            : list;
+
+        ClearDetail();
+    }
+
+    private void DgvCustomers_SelectionChanged(object? sender, EventArgs e)
+    {
+        if (dgvCustomers.CurrentRow?.DataBoundItem is Customer c)
+        {
+            _selectedCustomerId = c.Id;
+            txtCompanyName.Text = c.CompanyName;
+            txtTaxCode.Text = c.TaxCode;
+            txtContactPerson.Text = c.ContactPerson;
+            txtPhone.Text = c.Phone;
+            txtAddress.Text = c.Address;
+        }
+    }
+
+    private void ClearDetail()
+    {
+        _selectedCustomerId = 0;
+        txtCompanyName.Text = "";
+        txtTaxCode.Text = "";
+        txtContactPerson.Text = "";
+        txtPhone.Text = "";
+        txtAddress.Text = "";
+    }
+
+    private void BtnQuickSave_Click(object? sender, EventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(txtCompanyName.Text))
+        {
+            MessageBox.Show("Tên công ty không được để trống!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        using var db = new AppDbContext();
+        if (_selectedCustomerId > 0)
+        {
+            var customer = db.Customers.Find(_selectedCustomerId);
+            if (customer != null)
+            {
+                customer.CompanyName = txtCompanyName.Text.Trim();
+                customer.TaxCode = txtTaxCode.Text.Trim();
+                customer.ContactPerson = txtContactPerson.Text.Trim();
+                customer.Phone = txtPhone.Text.Trim();
+                customer.Address = txtAddress.Text.Trim();
+                db.SaveChanges();
+            }
+        }
+        else
+        {
+            db.Customers.Add(new Customer
+            {
+                CompanyName = txtCompanyName.Text.Trim(),
+                TaxCode = txtTaxCode.Text.Trim(),
+                ContactPerson = txtContactPerson.Text.Trim(),
+                Phone = txtPhone.Text.Trim(),
+                Address = txtAddress.Text.Trim()
+            });
+            db.SaveChanges();
+        }
+
+        LoadData();
     }
 
     private void BtnAdd_Click(object? sender, EventArgs e)
@@ -121,7 +128,7 @@ public class CustomersPage : UserControl, IAuthorizable
 
     private void BtnEdit_Click(object? sender, EventArgs e)
     {
-        if (_grid.CurrentRow?.DataBoundItem is not Customer selected) return;
+        if (dgvCustomers.CurrentRow?.DataBoundItem is not Customer selected) return;
         using var db = new AppDbContext();
         var customer = db.Customers.Find(selected.Id);
         if (customer == null) return;
@@ -133,7 +140,7 @@ public class CustomersPage : UserControl, IAuthorizable
 
     private void BtnDelete_Click(object? sender, EventArgs e)
     {
-        if (_grid.CurrentRow?.DataBoundItem is not Customer selected) return;
+        if (dgvCustomers.CurrentRow?.DataBoundItem is not Customer selected) return;
         if (MessageBox.Show($"Xóa khách hàng \"{selected.CompanyName}\"?", "Xác nhận",
             MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
         using var db = new AppDbContext();
@@ -146,7 +153,9 @@ public class CustomersPage : UserControl, IAuthorizable
     {
         using var sfd = new SaveFileDialog { Filter = "Excel (*.xlsx)|*.xlsx", FileName = "KhachHang.xlsx" };
         if (sfd.ShowDialog() != DialogResult.OK) return;
-        ExcelExportService.ExportDataGridView(_grid, sfd.FileName);
+        ExcelExportService.ExportDataGridView(dgvCustomers, sfd.FileName);
         MessageBox.Show("Xuất Excel thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
+
+    
 }

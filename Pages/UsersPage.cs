@@ -1,87 +1,30 @@
 using BanGachApp.Data;
 using BanGachApp.Interfaces;
 using BanGachApp.Models;
-using BanGachApp.Services;
 using BanGachApp.UI;
 
 namespace BanGachApp.Pages;
 
-/// <summary>
-/// Trang quản lý tài khoản người dùng - chỉ Admin.
-/// Layout: TableLayoutPanel 2 rows (toolbar top, grid fill).
-/// </summary>
-public class UsersPage : UserControl, IAuthorizable
+public partial class UsersPage : UserControl, IAuthorizable
 {
-    private readonly DataGridView _grid = new();
-    private readonly Button _btnAdd;
-    private readonly Button _btnEdit;
-    private readonly Button _btnDelete;
+    private int _selectedUserId = 0;
 
     public UsersPage()
     {
-        Dock = DockStyle.Fill;
-        BackColor = Theme.Background;
+        InitializeComponent();
+        GridStyle.Apply(dgvUsers);
 
-        var root = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 2,
-            Padding = new Padding(24, 16, 24, 24),
-        };
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        cmbRole.DataSource = Enum.GetValues(typeof(UserRole));
 
-        var toolbar = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-        };
+        // Wiring
+        txtSearch.TextChanged += (s, e) => LoadData();
+        btnAdd.Click += BtnAdd_Click;
+        btnEdit.Click += BtnEdit_Click;
+        btnDelete.Click += BtnDelete_Click;
 
-        _btnAdd = MakeBtn("Thêm tài khoản", Theme.Primary, BtnAdd_Click);
-        _btnEdit = MakeBtn("Sửa", Theme.Orange, BtnEdit_Click);
-        _btnDelete = MakeBtn("Xóa", Theme.Danger, BtnDelete_Click);
-
-        toolbar.Controls.Add(_btnAdd);
-        toolbar.Controls.Add(WithMargin(_btnEdit, left: 8));
-        toolbar.Controls.Add(WithMargin(_btnDelete, left: 8));
-
-        // Grid
-        GridStyle.Apply(_grid);
-        _grid.Dock = DockStyle.Fill;
-        _grid.ReadOnly = true;
-        _grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-
-        var card = new RoundedPanel { Dock = DockStyle.Fill, Margin = new Padding(0, 8, 0, 0) };
-        card.Controls.Add(_grid);
-
-        root.Controls.Add(toolbar, 0, 0);
-        root.Controls.Add(card, 0, 1);
-        Controls.Add(root);
-
-        LoadData();
-    }
-
-    private static Button MakeBtn(string text, Color bg, EventHandler handler)
-    {
-        var btn = new Button
-        {
-            Text = text, Height = 36, AutoSize = true, MinimumSize = new Size(120, 36),
-            FlatStyle = FlatStyle.Flat, BackColor = bg, ForeColor = Color.White,
-            Font = Theme.Font(9.5f, FontStyle.Bold), Cursor = Cursors.Hand,
-            Margin = new Padding(0),
-        };
-        btn.FlatAppearance.BorderSize = 0;
-        btn.Click += handler;
-        return btn;
-    }
-
-    private static Control WithMargin(Control c, int left = 0, int top = 0, int right = 0, int bottom = 0)
-    {
-        c.Margin = new Padding(left, top, right, bottom);
-        return c;
+        dgvUsers.SelectionChanged += DgvUsers_SelectionChanged;
+        btnQuickSave.Click += BtnQuickSave_Click;
+        btnCancelDetail.Click += (s, e) => ClearDetail();
     }
 
     public bool IsAuthorized(UserRole role) => role == UserRole.Admin;
@@ -94,10 +37,94 @@ public class UsersPage : UserControl, IAuthorizable
 
     private void LoadData()
     {
+        var q = txtSearch.Text.Trim().ToLower();
         using var db = new AppDbContext();
-        _grid.DataSource = db.Users
-            .Select(u => new { u.Id, u.Username, Quyen = u.Role })
-            .ToList();
+        var users = db.Users.ToList();
+
+        if (q.Length > 0)
+        {
+            users = users.Where(u => u.Username.ToLower().Contains(q)).ToList();
+        }
+
+        dgvUsers.DataSource = users.Select(u => new { u.Id, u.Username, Quyen = u.Role }).ToList();
+        ClearDetail();
+    }
+
+    private void DgvUsers_SelectionChanged(object? sender, EventArgs e)
+    {
+        if (dgvUsers.CurrentRow?.DataBoundItem != null)
+        {
+            var id = (int)dgvUsers.CurrentRow.Cells["colId"].Value;
+            using var db = new AppDbContext();
+            var user = db.Users.Find(id);
+            if (user != null)
+            {
+                _selectedUserId = user.Id;
+                txtUsername.Text = user.Username;
+                txtUsername.Enabled = false; // Cannot change username directly
+                txtPassword.Text = "";
+                cmbRole.SelectedItem = user.Role;
+            }
+        }
+    }
+
+    private void ClearDetail()
+    {
+        _selectedUserId = 0;
+        txtUsername.Text = "";
+        txtUsername.Enabled = true;
+        txtPassword.Text = "";
+        cmbRole.SelectedIndex = 0;
+    }
+
+    private void BtnQuickSave_Click(object? sender, EventArgs e)
+    {
+        if (_selectedUserId == 0 && string.IsNullOrWhiteSpace(txtUsername.Text))
+        {
+            MessageBox.Show("Tên đăng nhập không được để trống!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        using var db = new AppDbContext();
+        if (_selectedUserId > 0)
+        {
+            var user = db.Users.Find(_selectedUserId);
+            if (user != null)
+            {
+                if (cmbRole.SelectedItem is UserRole role) user.Role = role;
+                if (!string.IsNullOrWhiteSpace(txtPassword.Text))
+                {
+                    user.PasswordHash = LoginForm.ComputeHash(txtPassword.Text);
+                }
+                db.SaveChanges();
+            }
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(txtPassword.Text))
+            {
+                MessageBox.Show("Mật khẩu không được để trống khi tạo tài khoản!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            var username = txtUsername.Text.Trim();
+            if (db.Users.Any(u => u.Username == username))
+            {
+                MessageBox.Show("Tên đăng nhập đã tồn tại!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            var newUser = new User
+            {
+                Username = username,
+                PasswordHash = LoginForm.ComputeHash(txtPassword.Text),
+                Role = cmbRole.SelectedItem is UserRole role ? role : UserRole.Employee
+            };
+            db.Users.Add(newUser);
+            db.SaveChanges();
+        }
+
+        LoadData();
     }
 
     private void BtnAdd_Click(object? sender, EventArgs e)
@@ -119,8 +146,8 @@ public class UsersPage : UserControl, IAuthorizable
 
     private void BtnEdit_Click(object? sender, EventArgs e)
     {
-        if (_grid.CurrentRow?.DataBoundItem == null) return;
-        var id = (int)_grid.CurrentRow.Cells["Id"].Value;
+        if (dgvUsers.CurrentRow?.DataBoundItem == null) return;
+        var id = (int)dgvUsers.CurrentRow.Cells["colId"].Value;
 
         using var db = new AppDbContext();
         var user = db.Users.Find(id);
@@ -136,8 +163,8 @@ public class UsersPage : UserControl, IAuthorizable
 
     private void BtnDelete_Click(object? sender, EventArgs e)
     {
-        if (_grid.CurrentRow?.DataBoundItem == null) return;
-        var id = (int)_grid.CurrentRow.Cells["Id"].Value;
+        if (dgvUsers.CurrentRow?.DataBoundItem == null) return;
+        var id = (int)dgvUsers.CurrentRow.Cells["colId"].Value;
 
         if (id == Session.CurrentUser?.Id)
         {

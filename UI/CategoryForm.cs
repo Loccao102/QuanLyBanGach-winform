@@ -1,4 +1,4 @@
-﻿using BanGachApp.Models;
+using BanGachApp.Models;
 
 namespace BanGachApp.UI;
 
