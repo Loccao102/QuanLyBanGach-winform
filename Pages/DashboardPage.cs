@@ -17,6 +17,7 @@ public partial class DashboardPage : UserControl, IAuthorizable
         InitializeComponent();
         GridStyle.Apply(dgvRecentInvoices);
         dgvRecentInvoices.CellFormatting += DgvRecentInvoices_CellFormatting;
+        dgvRecentInvoices.CellPainting += DgvRecentInvoices_CellPainting;
     }
 
     public bool IsAuthorized(UserRole role) => true;
@@ -34,11 +35,15 @@ public partial class DashboardPage : UserControl, IAuthorizable
         var xuatInvoices = db.Invoices.Where(i => i.Type == InvoiceType.XuatHang).ToList();
         var nhapInvoices = db.Invoices.Where(i => i.Type == InvoiceType.NhapHang).ToList();
 
-        var totalXuat = xuatInvoices.Sum(i => i.Total);
-        var totalNhap = nhapInvoices.Sum(i => i.Total);
-        var totalRevenue = totalXuat - totalNhap; // Doanh thu ròng = Tiền bán ra - Tiền nhập vào
+        // Hóa đơn đã hủy KHÔNG tính vào doanh thu / thống kê
+        var xuatActive = xuatInvoices.Where(i => i.Status != InvoiceStatus.DaHuy).ToList();
+        var nhapActive = nhapInvoices.Where(i => i.Status != InvoiceStatus.DaHuy).ToList();
 
-        var invoiceCount = xuatInvoices.Count;
+        var totalXuat = xuatActive.Sum(i => i.Total);
+        var totalNhap = nhapActive.Sum(i => i.Total);
+        var totalRevenue = totalXuat - totalNhap;
+
+        var invoiceCount = xuatActive.Count;
         var productCount = db.Products.Count();
         var customerCount = db.Customers.Count();
 
@@ -49,21 +54,21 @@ public partial class DashboardPage : UserControl, IAuthorizable
         cardProducts.ValueText = productCount.ToString("N0");
         cardCustomers.ValueText = customerCount.ToString("N0");
 
-        // ---- Chart 7 ngày gần nhất: doanh thu ròng mỗi ngày, label là ngày thật ----
+        // ---- Chart 7 ngày gần nhất: doanh thu ròng mỗi ngày (không tính hóa đơn đã hủy) ----
         var now = DateTime.Now.Date;
         var chartPoints = new List<(string Label, float Value)>();
 
         for (int i = 6; i >= 0; i--)
         {
             var day = now.AddDays(-i);
-            var dayXuat = (float)xuatInvoices.Where(inv => inv.Date.Date == day).Sum(inv => inv.Total);
-            var dayNhap = (float)nhapInvoices.Where(inv => inv.Date.Date == day).Sum(inv => inv.Total);
+            var dayXuat = (float)xuatActive.Where(inv => inv.Date.Date == day).Sum(inv => inv.Total);
+            var dayNhap = (float)nhapActive.Where(inv => inv.Date.Date == day).Sum(inv => inv.Total);
             chartPoints.Add((day.ToString("dd/MM"), dayXuat - dayNhap));
         }
 
         miniChart.SetData(chartPoints);
 
-        // ---- Danh sách gần nhất: gộp cả Xuất lẫn Nhập ----
+        // ---- Danh sách gần nhất: gộp cả Xuất lẫn Nhập, kèm cả hóa đơn đã hủy để tra cứu ----
         var recent = xuatInvoices.Select(i => new
         {
             i.Code,
@@ -71,6 +76,7 @@ public partial class DashboardPage : UserControl, IAuthorizable
             DateStr = i.Date.ToString("dd/MM/yyyy HH:mm"),
             i.CustomerName,
             i.Total,
+            i.Status,
             TypeText = "Xuất",
             IsXuat = true
         })
@@ -81,6 +87,7 @@ public partial class DashboardPage : UserControl, IAuthorizable
                 DateStr = i.Date.ToString("dd/MM/yyyy HH:mm"),
                 i.CustomerName,
                 i.Total,
+                i.Status,
                 TypeText = "Nhập",
                 IsXuat = false
             }))
@@ -90,7 +97,7 @@ public partial class DashboardPage : UserControl, IAuthorizable
 
         dgvRecentInvoices.DataSource = recent;
 
-        // ---- Donut: tỷ lệ Xuất / Nhập ----
+        // ---- Donut: tỷ lệ Xuất / Nhập (không tính hóa đơn đã hủy) ----
         donutChart.Segments = new List<(string Label, float Value, Color Color)>
         {
             ("Xuất hàng", (float)totalXuat, XuatColor),
@@ -136,6 +143,14 @@ public partial class DashboardPage : UserControl, IAuthorizable
 
         AddItem("Xuất hàng", totalXuat, XuatColor);
         AddItem("Nhập hàng", totalNhap, NhapColor);
+    }
+
+    private void DgvRecentInvoices_CellPainting(object? sender, DataGridViewCellPaintingEventArgs e)
+    {
+        if (e.RowIndex < 0 || e.ColumnIndex != colStatus?.Index) return;
+        e.PaintBackground(e.CellBounds, true);
+        StatusBadge.Draw(e.Graphics!, e.CellBounds, e.Value, dgvRecentInvoices.DefaultCellStyle.Font!);
+        e.Handled = true;
     }
 
     private void DgvRecentInvoices_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)

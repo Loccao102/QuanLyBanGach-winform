@@ -44,7 +44,7 @@ partial class InvoiceListPage
         colTotal = new DataGridViewTextBoxColumn();
         colStatus = new DataGridViewTextBoxColumn();
         colView = new DataGridViewButtonColumn();
-
+        colCancel = new DataGridViewButtonColumn();
         pnlHeader.SuspendLayout();
         pnlMain.SuspendLayout();
         ((System.ComponentModel.ISupportInitialize)dgvInvoices).BeginInit();
@@ -96,6 +96,14 @@ partial class InvoiceListPage
         colView.FlatStyle = FlatStyle.Flat;
         colView.Width = 90;
         // 
+        colCancel.HeaderText = "";
+        colCancel.Name = "colCancel";
+        colCancel.ReadOnly = true;
+        colCancel.Text = "🚫 Hủy";
+        colCancel.UseColumnTextForButtonValue = true;
+        colCancel.FlatStyle = FlatStyle.Flat;
+        colCancel.DefaultCellStyle = new DataGridViewCellStyle { ForeColor = Color.FromArgb(220, 38, 38) };
+        colCancel.Width = 90;
         // 
         // btnTabExport
         // 
@@ -233,7 +241,7 @@ partial class InvoiceListPage
         dgvInvoices.BackgroundColor = Color.White;
         dgvInvoices.BorderStyle = BorderStyle.None;
         dgvInvoices.ColumnHeadersHeight = 36;
-        dgvInvoices.Columns.AddRange(new DataGridViewColumn[] { colCode, colDateStr, colCustomerName, colTotal, colStatus });
+        dgvInvoices.Columns.AddRange(new DataGridViewColumn[] { colCode, colDateStr, colCustomerName, colTotal, colStatus, colView, colCancel });
         dgvInvoices.Dock = DockStyle.Fill;
         dgvInvoices.Location = new Point(0, 8);
         dgvInvoices.MultiSelect = false;
@@ -280,4 +288,5 @@ partial class InvoiceListPage
     private System.Windows.Forms.DataGridViewTextBoxColumn colTotal;
     private System.Windows.Forms.DataGridViewTextBoxColumn colStatus;
     private System.Windows.Forms.DataGridViewButtonColumn colView;
+    private System.Windows.Forms.DataGridViewButtonColumn colCancel;
 }

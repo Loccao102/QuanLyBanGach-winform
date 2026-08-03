@@ -36,6 +36,7 @@ partial class DashboardPage
         this.colDate = new System.Windows.Forms.DataGridViewTextBoxColumn();
         this.colCustomer = new System.Windows.Forms.DataGridViewTextBoxColumn();
         this.colTotal = new System.Windows.Forms.DataGridViewTextBoxColumn();
+        this.colStatus = new System.Windows.Forms.DataGridViewTextBoxColumn();
         this.miniChart = new BanGachApp.UI.MiniLineChart();
         this.grpDonut = new System.Windows.Forms.GroupBox();
         this.pnlDonutLegend = new System.Windows.Forms.FlowLayoutPanel();
@@ -62,7 +63,14 @@ partial class DashboardPage
         this.pnlHeader.Padding = new System.Windows.Forms.Padding(16, 12, 16, 12);
         this.pnlHeader.Size = new System.Drawing.Size(1000, 60);
         this.pnlHeader.TabIndex = 0;
-
+        // 
+        // colStatus
+        // 
+        this.colStatus.DataPropertyName = "Status";
+        this.colStatus.HeaderText = "Trạng thái";
+        this.colStatus.Name = "colStatus";
+        this.colStatus.ReadOnly = true;
+        this.colStatus.Width = 110;
         // 
         // lblTitle
         // 
@@ -243,7 +251,8 @@ partial class DashboardPage
             this.colType,
             this.colDate,
             this.colCustomer,
-            this.colTotal});
+            this.colTotal,
+        this.colStatus});
         this.dgvRecentInvoices.Dock = System.Windows.Forms.DockStyle.Fill;
         this.dgvRecentInvoices.Location = new System.Drawing.Point(12, 30);
         this.dgvRecentInvoices.MultiSelect = false;
@@ -390,4 +399,5 @@ partial class DashboardPage
     private System.Windows.Forms.GroupBox grpDonut;
     private BanGachApp.UI.DonutChart donutChart;
     private System.Windows.Forms.FlowLayoutPanel pnlDonutLegend;
+    private System.Windows.Forms.DataGridViewTextBoxColumn colStatus;
 }

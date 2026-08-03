@@ -2,15 +2,8 @@ namespace BanGachApp.Pages;
 
 partial class InvoicePage
 {
-    /// <summary> 
-    /// Required designer variable.
-    /// </summary>
     private System.ComponentModel.IContainer components = null;
 
-    /// <summary> 
-    /// Clean up any resources being used.
-    /// </summary>
-    /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
     protected override void Dispose(bool disposing)
     {
         if (disposing && (components != null))
@@ -22,10 +15,6 @@ partial class InvoicePage
 
     #region Component Designer generated code
 
-    /// <summary> 
-    /// Required method for Designer support - do not modify 
-    /// the contents of this method with the code editor.
-    /// </summary>
     private void InitializeComponent()
     {
         System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
@@ -35,6 +24,8 @@ partial class InvoicePage
         this.lblTypeTitle = new System.Windows.Forms.Label();
         this.lblCustomer = new System.Windows.Forms.Label();
         this.cmbCustomer = new System.Windows.Forms.ComboBox();
+        this.lblCategory = new System.Windows.Forms.Label();
+        this.cmbCategory = new System.Windows.Forms.ComboBox();
         this.lblProduct = new System.Windows.Forms.Label();
         this.cmbProduct = new System.Windows.Forms.ComboBox();
         this.lblQty = new System.Windows.Forms.Label();
@@ -66,15 +57,17 @@ partial class InvoicePage
         this.grpInvoiceConfig.Controls.Add(this.lblQty);
         this.grpInvoiceConfig.Controls.Add(this.cmbProduct);
         this.grpInvoiceConfig.Controls.Add(this.lblProduct);
+        this.grpInvoiceConfig.Controls.Add(this.cmbCategory);
+        this.grpInvoiceConfig.Controls.Add(this.lblCategory);
         this.grpInvoiceConfig.Controls.Add(this.cmbCustomer);
         this.grpInvoiceConfig.Controls.Add(this.lblCustomer);
         this.grpInvoiceConfig.Controls.Add(this.lblTypeTitle);
         this.grpInvoiceConfig.Dock = System.Windows.Forms.DockStyle.Top;
         this.grpInvoiceConfig.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point);
-        this.grpInvoiceConfig.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(24)))), ((int)(((byte)(24)))), ((int)(((byte)(27)))));
+        this.grpInvoiceConfig.ForeColor = System.Drawing.Color.FromArgb(24, 24, 27);
         this.grpInvoiceConfig.Location = new System.Drawing.Point(24, 16);
         this.grpInvoiceConfig.Name = "grpInvoiceConfig";
-        this.grpInvoiceConfig.Size = new System.Drawing.Size(1000, 110);
+        this.grpInvoiceConfig.Size = new System.Drawing.Size(1000, 160);
         this.grpInvoiceConfig.TabIndex = 0;
         this.grpInvoiceConfig.TabStop = false;
 
@@ -83,7 +76,7 @@ partial class InvoicePage
         // 
         this.lblTypeTitle.AutoSize = true;
         this.lblTypeTitle.Font = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point);
-        this.lblTypeTitle.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(37)))), ((int)(((byte)(99)))), ((int)(((byte)(235)))));
+        this.lblTypeTitle.ForeColor = System.Drawing.Color.FromArgb(37, 99, 235);
         this.lblTypeTitle.Location = new System.Drawing.Point(16, 20);
         this.lblTypeTitle.Name = "lblTypeTitle";
         this.lblTypeTitle.Size = new System.Drawing.Size(158, 20);
@@ -113,14 +106,36 @@ partial class InvoicePage
         this.cmbCustomer.TabIndex = 2;
 
         // 
+        // lblCategory
+        // 
+        this.lblCategory.AutoSize = true;
+        this.lblCategory.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
+        this.lblCategory.Location = new System.Drawing.Point(270, 50);
+        this.lblCategory.Name = "lblCategory";
+        this.lblCategory.Size = new System.Drawing.Size(63, 15);
+        this.lblCategory.TabIndex = 3;
+        this.lblCategory.Text = "Danh mục:";
+
+        // 
+        // cmbCategory
+        // 
+        this.cmbCategory.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+        this.cmbCategory.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
+        this.cmbCategory.FormattingEnabled = true;
+        this.cmbCategory.Location = new System.Drawing.Point(270, 70);
+        this.cmbCategory.Name = "cmbCategory";
+        this.cmbCategory.Size = new System.Drawing.Size(240, 25);
+        this.cmbCategory.TabIndex = 4;
+
+        // 
         // lblProduct
         // 
         this.lblProduct.AutoSize = true;
         this.lblProduct.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
-        this.lblProduct.Location = new System.Drawing.Point(270, 50);
+        this.lblProduct.Location = new System.Drawing.Point(16, 100);
         this.lblProduct.Name = "lblProduct";
         this.lblProduct.Size = new System.Drawing.Size(63, 15);
-        this.lblProduct.TabIndex = 3;
+        this.lblProduct.TabIndex = 5;
         this.lblProduct.Text = "Sản phẩm:";
 
         // 
@@ -129,46 +144,46 @@ partial class InvoicePage
         this.cmbProduct.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
         this.cmbProduct.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
         this.cmbProduct.FormattingEnabled = true;
-        this.cmbProduct.Location = new System.Drawing.Point(270, 70);
+        this.cmbProduct.Location = new System.Drawing.Point(16, 120);
         this.cmbProduct.Name = "cmbProduct";
-        this.cmbProduct.Size = new System.Drawing.Size(320, 25);
-        this.cmbProduct.TabIndex = 4;
+        this.cmbProduct.Size = new System.Drawing.Size(494, 25);
+        this.cmbProduct.TabIndex = 6;
 
         // 
         // lblQty
         // 
         this.lblQty.AutoSize = true;
         this.lblQty.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
-        this.lblQty.Location = new System.Drawing.Point(605, 50);
+        this.lblQty.Location = new System.Drawing.Point(530, 100);
         this.lblQty.Name = "lblQty";
         this.lblQty.Size = new System.Drawing.Size(57, 15);
-        this.lblQty.TabIndex = 5;
+        this.lblQty.TabIndex = 7;
         this.lblQty.Text = "Số lượng:";
 
         // 
         // numQty
         // 
         this.numQty.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point);
-        this.numQty.Location = new System.Drawing.Point(605, 70);
+        this.numQty.Location = new System.Drawing.Point(530, 120);
         this.numQty.Maximum = new decimal(new int[] { 99999, 0, 0, 0 });
         this.numQty.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
         this.numQty.Name = "numQty";
         this.numQty.Size = new System.Drawing.Size(100, 24);
-        this.numQty.TabIndex = 6;
+        this.numQty.TabIndex = 8;
         this.numQty.Value = new decimal(new int[] { 1, 0, 0, 0 });
 
         // 
         // btnAddItem
         // 
-        this.btnAddItem.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(37)))), ((int)(((byte)(99)))), ((int)(((byte)(235)))));
+        this.btnAddItem.BackColor = System.Drawing.Color.FromArgb(37, 99, 235);
         this.btnAddItem.FlatAppearance.BorderSize = 0;
         this.btnAddItem.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         this.btnAddItem.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point);
         this.btnAddItem.ForeColor = System.Drawing.Color.White;
-        this.btnAddItem.Location = new System.Drawing.Point(725, 66);
+        this.btnAddItem.Location = new System.Drawing.Point(650, 116);
         this.btnAddItem.Name = "btnAddItem";
         this.btnAddItem.Size = new System.Drawing.Size(150, 32);
-        this.btnAddItem.TabIndex = 7;
+        this.btnAddItem.TabIndex = 9;
         this.btnAddItem.Text = "Thêm vào đơn";
         this.btnAddItem.UseVisualStyleBackColor = false;
 
@@ -177,10 +192,10 @@ partial class InvoicePage
         // 
         this.pnlMain.Controls.Add(this.dgvItems);
         this.pnlMain.Dock = System.Windows.Forms.DockStyle.Fill;
-        this.pnlMain.Location = new System.Drawing.Point(24, 126);
+        this.pnlMain.Location = new System.Drawing.Point(24, 176);
         this.pnlMain.Name = "pnlMain";
         this.pnlMain.Padding = new System.Windows.Forms.Padding(0, 12, 0, 12);
-        this.pnlMain.Size = new System.Drawing.Size(1000, 440);
+        this.pnlMain.Size = new System.Drawing.Size(1000, 390);
         this.pnlMain.TabIndex = 1;
 
         // 
@@ -204,7 +219,7 @@ partial class InvoicePage
         this.dgvItems.RowHeadersVisible = false;
         this.dgvItems.RowTemplate.Height = 32;
         this.dgvItems.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
-        this.dgvItems.Size = new System.Drawing.Size(1000, 416);
+        this.dgvItems.Size = new System.Drawing.Size(1000, 366);
         this.dgvItems.TabIndex = 0;
 
         // 
@@ -264,7 +279,7 @@ partial class InvoicePage
         // 
         this.lblTotal.AutoSize = true;
         this.lblTotal.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point);
-        this.lblTotal.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(24)))), ((int)(((byte)(24)))), ((int)(((byte)(27)))));
+        this.lblTotal.ForeColor = System.Drawing.Color.FromArgb(24, 24, 27);
         this.lblTotal.Location = new System.Drawing.Point(16, 18);
         this.lblTotal.Name = "lblTotal";
         this.lblTotal.Size = new System.Drawing.Size(130, 21);
@@ -275,7 +290,7 @@ partial class InvoicePage
         // btnClear
         // 
         this.btnClear.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-        this.btnClear.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(220)))), ((int)(((byte)(38)))), ((int)(((byte)(38)))));
+        this.btnClear.BackColor = System.Drawing.Color.FromArgb(220, 38, 38);
         this.btnClear.FlatAppearance.BorderSize = 0;
         this.btnClear.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         this.btnClear.Font = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point);
@@ -291,7 +306,7 @@ partial class InvoicePage
         // btnSave
         // 
         this.btnSave.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-        this.btnSave.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(22)))), ((int)(((byte)(163)))), ((int)(((byte)(74)))));
+        this.btnSave.BackColor = System.Drawing.Color.FromArgb(22, 163, 74);
         this.btnSave.FlatAppearance.BorderSize = 0;
         this.btnSave.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
         this.btnSave.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point);
@@ -308,7 +323,7 @@ partial class InvoicePage
         // 
         this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
         this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-        this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(244)))), ((int)(((byte)(244)))), ((int)(((byte)(245)))));
+        this.BackColor = System.Drawing.Color.FromArgb(244, 244, 245);
         this.Controls.Add(this.pnlMain);
         this.Controls.Add(this.pnlFooter);
         this.Controls.Add(this.grpInvoiceConfig);
@@ -331,6 +346,8 @@ partial class InvoicePage
     private System.Windows.Forms.Label lblTypeTitle;
     private System.Windows.Forms.Label lblCustomer;
     private System.Windows.Forms.ComboBox cmbCustomer;
+    private System.Windows.Forms.Label lblCategory;
+    private System.Windows.Forms.ComboBox cmbCategory;
     private System.Windows.Forms.Label lblProduct;
     private System.Windows.Forms.ComboBox cmbProduct;
     private System.Windows.Forms.Label lblQty;

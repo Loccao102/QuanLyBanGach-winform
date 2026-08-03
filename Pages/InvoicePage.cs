@@ -5,12 +5,20 @@ using BanGachApp.UI;
 
 namespace BanGachApp.Pages;
 
+public class CategoryOption
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+}
 public partial class InvoicePage : UserControl, IAuthorizable
 {
     private readonly List<InvoiceItem> _items = new();
     private List<Customer> _customers = new();
-    private List<Product> _products = new();
+    private List<Category> _categories = new();
+    private List<Product> _allProducts = new();
     private InvoiceType _invoiceType = InvoiceType.XuatHang;
+
+    private const int AllCategoriesId = -1;
 
     public InvoicePage()
     {
@@ -18,6 +26,7 @@ public partial class InvoicePage : UserControl, IAuthorizable
         GridStyle.Apply(dgvItems);
 
         // Wiring
+        cmbCategory.SelectedIndexChanged += (s, e) => FilterProductsByCategory();
         btnAddItem.Click += (s, e) => AddItem();
         btnClear.Click += (s, e) => { _items.Clear(); RefreshGrid(); };
         btnSave.Click += (s, e) => SaveInvoice();
@@ -45,7 +54,8 @@ public partial class InvoicePage : UserControl, IAuthorizable
     {
         using var db = new AppDbContext();
         _customers = db.Customers.ToList();
-        _products = _invoiceType == InvoiceType.XuatHang
+        _categories = db.Categories.ToList();
+        _allProducts = _invoiceType == InvoiceType.XuatHang
             ? db.Products.Where(p => p.Stock > 0).ToList()
             : db.Products.ToList();
 
@@ -54,8 +64,27 @@ public partial class InvoicePage : UserControl, IAuthorizable
         cmbCustomer.DisplayMember = "CompanyName";
         cmbCustomer.ValueMember = "Id";
 
+        // Danh mục: thêm mục "Tất cả" lên đầu
+        var categoryOptions = new List<CategoryOption> { new() { Id = AllCategoriesId, Name = "-- Tất cả danh mục --" } };
+        categoryOptions.AddRange(_categories.Select(c => new CategoryOption { Id = c.Id, Name = c.Name }));
+
+        cmbCategory.DataSource = null;
+        cmbCategory.DataSource = categoryOptions;
+        cmbCategory.DisplayMember = "Name";
+        cmbCategory.ValueMember = "Id";
+        cmbCategory.SelectedIndex = 0; // mặc định "Tất cả" -> tự trigger FilterProductsByCategory
+    }
+
+    private void FilterProductsByCategory()
+    {
+        if (cmbCategory.SelectedValue is not int selectedCategoryId) return;
+
+        var filtered = selectedCategoryId == AllCategoriesId
+            ? _allProducts
+            : _allProducts.Where(p => p.CategoryId == selectedCategoryId).ToList();
+
         cmbProduct.DataSource = null;
-        cmbProduct.DataSource = _products;
+        cmbProduct.DataSource = filtered;
         cmbProduct.DisplayMember = "Name";
         cmbProduct.ValueMember = "Code";
     }
@@ -163,6 +192,6 @@ public partial class InvoicePage : UserControl, IAuthorizable
 
     public bool IsAuthorized(UserRole role)
     {
-        return true; 
+        return true;
     }
 }

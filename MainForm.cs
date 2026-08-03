@@ -46,7 +46,7 @@ public class MainForm : Form
         var logoPanel = new Panel { Dock = DockStyle.Top, Height = 80 };
         logoPanel.Controls.Add(new Label
         {
-            Text = "HÙNG LAN",
+            Text = "YẾN NHI",
             Font = Theme.Font(15f, FontStyle.Bold),
             ForeColor = Color.White,
             AutoSize = true,
@@ -70,17 +70,17 @@ public class MainForm : Form
             Padding = new Padding(0, 8, 0, 0),
         };
 
-        AddNavButton(nav, "dashboard", "🏠   Trang chủ");
-        AddNavButton(nav, "products",  "📦   Sản phẩm");
-        AddNavButton(nav, "categories", "🏷️   Danh mục");   
-        AddNavButton(nav, "customers", "👥   Khách hàng");
-        AddNavButton(nav, "users",     "🔐   Quản lý tài khoản");
-        AddNavButton(nav, "sell",      "🧾   Lập hóa đơn");
-        AddNavButton(nav, "invoices",  "📄   Danh sách hóa đơn");
+        AddNavButton(nav, "dashboard", "Trang chủ");
+        AddNavButton(nav, "products",  "Sản phẩm");
+        AddNavButton(nav, "categories", "Danh mục");   
+        AddNavButton(nav, "customers", "Khách hàng");
+        AddNavButton(nav, "users",     "Quản lý tài khoản");
+        AddNavButton(nav, "sell",      "Lập hóa đơn");
+        AddNavButton(nav, "invoices",  "Danh sách hóa đơn");
 
         var spacer = new Panel { Dock = DockStyle.Fill };
 
-        var logoutBtn = new SidebarButton { Text = "⎋   Đăng xuất", Width = 240, Dock = DockStyle.Bottom };
+        var logoutBtn = new SidebarButton { Text = "Đăng xuất", Width = 240, Dock = DockStyle.Bottom };
         logoutBtn.Click += (s, e) =>
         {
             if (MessageBox.Show(this, "Bạn có chắc muốn đăng xuất?", "Đăng xuất",
