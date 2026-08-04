@@ -1,8 +1,8 @@
-using BanGachApp.Models;
+using BanGachApp.Models.Users;
 
 namespace BanGachApp;
 
 public static class Session
 {
-    public static User? CurrentUser { get; set; }
+    public static UserDto? CurrentUser { get; set; }
 }

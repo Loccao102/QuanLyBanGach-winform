@@ -1,4 +1,4 @@
-using BanGachApp.Models;
+using BanGachApp.Models.Categories;
 
 namespace BanGachApp.UI;
 
@@ -7,9 +7,9 @@ public partial class CategoryForm : Form
     private TextBox _txtName = new();
     private Button _btnSave = new();
 
-    public Category CategoryData { get; private set; }
+    public CategoryDto CategoryData { get; private set; }
 
-    public CategoryForm(Category? existing = null)
+    public CategoryForm(CategoryDto? existing = null)
     {
         Text = existing == null ? "Thêm danh mục" : "Sửa danh mục";
         Size = new Size(360, 180);
@@ -19,7 +19,7 @@ public partial class CategoryForm : Form
         Font = Theme.Font(10f);
         BackColor = Theme.Background;
 
-        CategoryData = existing ?? new Category();
+        CategoryData = existing ?? new CategoryDto();
 
         var y = 20;
         Controls.Add(new Label { Text = "Tên danh mục (*):", Location = new Point(20, y), AutoSize = true });

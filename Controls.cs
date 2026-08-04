@@ -1,5 +1,5 @@
 using BanGachApp;
-using BanGachApp.Models;
+using BanGachApp.Models.Invoices;
 using System.Drawing.Drawing2D;
 
 namespace BanGachApp.UI;

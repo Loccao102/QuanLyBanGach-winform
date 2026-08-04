@@ -1,5 +1,5 @@
-using BanGachApp.Data;
-using BanGachApp.Models;
+using BanGachApp.DAL;
+using BanGachApp.Models.Users;
 
 namespace BanGachApp.UI;
 
@@ -8,6 +8,7 @@ public class RegisterForm : Form
     private TextBox _txtUsername = new();
     private TextBox _txtPassword = new();
     private Button _btnRegister = new();
+    private readonly UserDal _userDal = new();
 
     public RegisterForm()
     {
@@ -47,18 +48,14 @@ public class RegisterForm : Form
 
         try
         {
-            using var db = new AppDbContext();
-            db.Database.EnsureCreated();
-
-            if (db.Users.Any(u => u.Username == username))
+            if (_userDal.UsernameExists(username))
             {
                 MessageBox.Show("Tên đăng nhập đã tồn tại!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             var hash = LoginForm.ComputeHash(password);
-            db.Users.Add(new User { Username = username, PasswordHash = hash, Role = role });
-            db.SaveChanges();
+            _userDal.Add(new UserDto { Username = username, PasswordHash = hash, Role = role });
 
             MessageBox.Show("Đăng ký thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
             Close();

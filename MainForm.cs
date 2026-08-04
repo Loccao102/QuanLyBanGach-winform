@@ -1,5 +1,6 @@
 using BanGachApp.Interfaces;
-using BanGachApp.Models;
+using BanGachApp.Models.Invoices;
+using BanGachApp.Models.Users;
 using BanGachApp.Pages;
 using BanGachApp.UI;
 
@@ -100,7 +101,7 @@ public class MainForm : Form
 
     private void AddNavButton(FlowLayoutPanel nav, string key, string text)
     {
-        var role = Session.CurrentUser?.Role??UserRole.Employee ;
+        var role = Session.CurrentUser?.Role ?? UserRole.Employee;
         var page = _pages[key];
         if (page is IAuthorizable a && !a.IsAuthorized(role)) return;
 

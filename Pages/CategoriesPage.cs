@@ -1,12 +1,15 @@
-using BanGachApp.Data;
+using BanGachApp.DAL;
 using BanGachApp.Interfaces;
-using BanGachApp.Models;
+using BanGachApp.Models.Categories;
+using BanGachApp.Models.Users;
 using BanGachApp.UI;
 
 namespace BanGachApp.Pages;
 
 public partial class CategoriesPage : UserControl, IAuthorizable
 {
+    private readonly CategoryDal _categoryDal = new();
+
     public CategoriesPage()
     {
         InitializeComponent();
@@ -39,18 +42,14 @@ public partial class CategoriesPage : UserControl, IAuthorizable
 
     private void LoadData()
     {
-        var q = txtSearch.Text.Trim().ToLower();
-        using var db = new AppDbContext();
-        var list = db.Categories.ToList();
-        dgvCategories.DataSource = q.Length > 0
-            ? list.Where(c => c.Name.ToLower().Contains(q)).ToList()
-            : list;
+        var q = txtSearch.Text.Trim();
+        dgvCategories.DataSource = _categoryDal.Search(q);
         ClearDetail();
     }
 
     private void DgvCategories_SelectionChanged(object? sender, EventArgs e)
     {
-        if (dgvCategories.CurrentRow?.DataBoundItem is Category cat)
+        if (dgvCategories.CurrentRow?.DataBoundItem is CategoryDto cat)
         {
             txtDetailId.Text = cat.Id.ToString();
             txtDetailName.Text = cat.Name;
@@ -71,21 +70,8 @@ public partial class CategoriesPage : UserControl, IAuthorizable
             return;
         }
 
-        using var db = new AppDbContext();
-        if (int.TryParse(txtDetailId.Text, out int id) && id > 0)
-        {
-            var existing = db.Categories.Find(id);
-            if (existing != null)
-            {
-                existing.Name = txtDetailName.Text.Trim();
-                db.SaveChanges();
-            }
-        }
-        else
-        {
-            db.Categories.Add(new Category { Name = txtDetailName.Text.Trim() });
-            db.SaveChanges();
-        }
+        int id = int.TryParse(txtDetailId.Text, out var parsedId) ? parsedId : 0;
+        _categoryDal.SaveOrUpdate(new CategoryDto { Id = id, Name = txtDetailName.Text.Trim() });
 
         LoadData();
     }
@@ -94,34 +80,27 @@ public partial class CategoriesPage : UserControl, IAuthorizable
     {
         using var frm = new CategoryForm();
         if (frm.ShowDialog() != DialogResult.OK) return;
-        using var db = new AppDbContext();
-        db.Categories.Add(frm.CategoryData);
-        db.SaveChanges();
+        _categoryDal.SaveOrUpdate(frm.CategoryData);
         LoadData();
     }
 
     private void BtnEdit_Click(object? sender, EventArgs e)
     {
-        if (dgvCategories.CurrentRow?.DataBoundItem is not Category selected) return;
-        using var db = new AppDbContext();
-        var cat = db.Categories.Find(selected.Id);
+        if (dgvCategories.CurrentRow?.DataBoundItem is not CategoryDto selected) return;
+        var cat = _categoryDal.GetById(selected.Id);
         if (cat == null) return;
         using var frm = new CategoryForm(cat);
         if (frm.ShowDialog() != DialogResult.OK) return;
-        db.SaveChanges();
+        _categoryDal.SaveOrUpdate(frm.CategoryData);
         LoadData();
     }
 
     private void BtnDelete_Click(object? sender, EventArgs e)
     {
-        if (dgvCategories.CurrentRow?.DataBoundItem is not Category selected) return;
+        if (dgvCategories.CurrentRow?.DataBoundItem is not CategoryDto selected) return;
         if (MessageBox.Show($"Xóa danh mục \"{selected.Name}\"?", "Xác nhận",
             MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
-        using var db = new AppDbContext();
-        var c = db.Categories.Find(selected.Id);
-        if (c != null) { db.Categories.Remove(c); db.SaveChanges(); }
+        _categoryDal.Delete(selected.Id);
         LoadData();
     }
-
-    
 }

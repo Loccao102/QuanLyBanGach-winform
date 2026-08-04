@@ -1,5 +1,4 @@
-using BanGachApp.Models;
-using BanGachApp.UI;
+using BanGachApp.Models.Users;
 
 namespace BanGachApp.UI;
 
@@ -10,13 +9,13 @@ public class UserForm : Form
     private ComboBox _cboRole = new();
     private Button _btnSave = new();
 
-    public User UserData { get; private set; }
+    public UserDto UserData { get; private set; }
     private bool _isEditMode;
 
-    public UserForm(User? existingUser = null)
+    public UserForm(UserDto? existingUser = null)
     {
         _isEditMode = existingUser != null;
-        UserData = existingUser ?? new User();
+        UserData = existingUser ?? new UserDto();
 
         Text = _isEditMode ? "Sửa tài khoản" : "Thêm tài khoản";
         Size = new Size(400, 350);
@@ -36,7 +35,6 @@ public class UserForm : Form
         Controls.Add(new Label { Text = "Quyền (Role):", Location = new Point(20, y += 40), AutoSize = true });
         _cboRole = new ComboBox { Location = new Point(20, y += 25), Width = 340, DropDownStyle = ComboBoxStyle.DropDownList };
         _cboRole.Items.AddRange(new object[] { UserRole.Employee, UserRole.Admin });
-        _cboRole.DisplayMember = "Name";
         _cboRole.SelectedItem = UserData.Role; 
 
         Controls.Add(_txtUsername);

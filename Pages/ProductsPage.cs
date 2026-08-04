@@ -1,18 +1,18 @@
-using BanGachApp.Data;
+using BanGachApp.DAL;
 using BanGachApp.Interfaces;
-using BanGachApp.Models;
+using BanGachApp.Models.Categories;
+using BanGachApp.Models.Products;
+using BanGachApp.Models.Users;
 using BanGachApp.Services;
 using BanGachApp.UI;
 
 namespace BanGachApp.Pages;
 
-/// <summary>
-/// Trang quản lý sản phẩm.
-/// Thiết kế chuẩn WinForms Designer với partial class và InitializeComponent().
-/// </summary>
 public partial class ProductsPage : UserControl, IAuthorizable
 {
-    private List<Category> _categoriesList = new();
+    private List<CategoryDto> _categoriesList = new();
+    private readonly ProductDal _productDal = new();
+    private readonly CategoryDal _categoryDal = new();
 
     public ProductsPage()
     {
@@ -48,8 +48,7 @@ public partial class ProductsPage : UserControl, IAuthorizable
 
     private void LoadCategories()
     {
-        using var db = new AppDbContext();
-        _categoriesList = db.Categories.ToList();
+        _categoriesList = _categoryDal.GetAll();
         cmbDetailCategory.DataSource = null;
         cmbDetailCategory.DataSource = _categoriesList;
         cmbDetailCategory.DisplayMember = "Name";
@@ -58,19 +57,14 @@ public partial class ProductsPage : UserControl, IAuthorizable
 
     private void Filter()
     {
-        var q = txtSearch.Text.Trim().ToLower();
-        using var db = new AppDbContext();
-        var list = db.Products.ToList();
-        dgvProducts.DataSource = q.Length > 0
-            ? list.Where(p => p.Name.ToLower().Contains(q) || p.Code.ToLower().Contains(q)).ToList()
-            : list;
-
+        var q = txtSearch.Text.Trim();
+        dgvProducts.DataSource = _productDal.Search(q);
         ClearDetailPanel();
     }
 
     private void DgvProducts_SelectionChanged(object? sender, EventArgs e)
     {
-        if (dgvProducts.CurrentRow?.DataBoundItem is Product p)
+        if (dgvProducts.CurrentRow?.DataBoundItem is ProductDto p)
         {
             txtDetailCode.Text = p.Code;
             txtDetailCode.Enabled = false; // Code is primary key
@@ -99,39 +93,21 @@ public partial class ProductsPage : UserControl, IAuthorizable
             return;
         }
 
-        using var db = new AppDbContext();
-        var code = txtDetailCode.Text.Trim();
-        var existing = db.Products.Find(code);
+        var dto = new ProductDto
+        {
+            Code = txtDetailCode.Text.Trim(),
+            Name = txtDetailName.Text.Trim(),
+            Price = numDetailPrice.Value,
+            Stock = (int)numDetailStock.Value
+        };
 
-        if (existing == null)
+        if (cmbDetailCategory.SelectedItem is CategoryDto cat)
         {
-            var newProd = new Product
-            {
-                Code = code,
-                Name = txtDetailName.Text.Trim(),
-                Price = numDetailPrice.Value,
-                Stock = (int)numDetailStock.Value,
-            };
-            if (cmbDetailCategory.SelectedItem is Category cat)
-            {
-                newProd.CategoryId = cat.Id;
-                newProd.Category = cat.Name;
-            }
-            db.Products.Add(newProd);
-        }
-        else
-        {
-            existing.Name = txtDetailName.Text.Trim();
-            existing.Price = numDetailPrice.Value;
-            existing.Stock = (int)numDetailStock.Value;
-            if (cmbDetailCategory.SelectedItem is Category cat)
-            {
-                existing.CategoryId = cat.Id;
-                existing.Category = cat.Name;
-            }
+            dto.CategoryId = cat.Id;
+            dto.Category = cat.Name;
         }
 
-        db.SaveChanges();
+        _productDal.SaveOrUpdate(dto);
         MessageBox.Show("Đã cập nhật sản phẩm thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
         Filter();
     }
@@ -140,32 +116,27 @@ public partial class ProductsPage : UserControl, IAuthorizable
     {
         using var frm = new ProductForm();
         if (frm.ShowDialog() != DialogResult.OK) return;
-        using var db = new AppDbContext();
-        db.Products.Add(frm.ProductData);
-        db.SaveChanges();
+        _productDal.SaveOrUpdate(frm.ProductData);
         Filter();
     }
 
     private void BtnEdit_Click(object? sender, EventArgs e)
     {
-        if (dgvProducts.CurrentRow?.DataBoundItem is not Product selected) return;
-        using var db = new AppDbContext();
-        var product = db.Products.Find(selected.Code);
+        if (dgvProducts.CurrentRow?.DataBoundItem is not ProductDto selected) return;
+        var product = _productDal.GetByCode(selected.Code);
         if (product == null) return;
         using var frm = new ProductForm(product);
         if (frm.ShowDialog() != DialogResult.OK) return;
-        db.SaveChanges();
+        _productDal.SaveOrUpdate(frm.ProductData);
         Filter();
     }
 
     private void BtnDelete_Click(object? sender, EventArgs e)
     {
-        if (dgvProducts.CurrentRow?.DataBoundItem is not Product selected) return;
+        if (dgvProducts.CurrentRow?.DataBoundItem is not ProductDto selected) return;
         if (MessageBox.Show($"Xóa sản phẩm \"{selected.Name}\"?", "Xác nhận",
             MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
-        using var db = new AppDbContext();
-        var p = db.Products.Find(selected.Code);
-        if (p != null) { db.Products.Remove(p); db.SaveChanges(); }
+        _productDal.Delete(selected.Code);
         Filter();
     }
 

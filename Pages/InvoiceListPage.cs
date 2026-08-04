@@ -1,9 +1,9 @@
-using BanGachApp.Data;
+using BanGachApp.DAL;
 using BanGachApp.Interfaces;
-using BanGachApp.Models;
+using BanGachApp.Models.Invoices;
+using BanGachApp.Models.Users;
 using BanGachApp.Services;
 using BanGachApp.UI;
-using Microsoft.EntityFrameworkCore;
 
 namespace BanGachApp.Pages;
 
@@ -11,6 +11,7 @@ public partial class InvoiceListPage : UserControl, IAuthorizable
 {
     private readonly MainForm _mainForm;
     private InvoiceType _currentType = InvoiceType.XuatHang;
+    private readonly InvoiceDal _invoiceDal = new();
 
     public InvoiceListPage(MainForm mainForm)
     {
@@ -103,10 +104,7 @@ public partial class InvoiceListPage : UserControl, IAuthorizable
         var code = dgvInvoices.Rows[rowIndex].Cells[colCode.Index].Value?.ToString();
         if (string.IsNullOrEmpty(code)) return;
 
-        using var db = new AppDbContext();
-        var invoice = db.Invoices
-            .Include(i => i.Items)
-            .FirstOrDefault(i => i.Code == code);
+        var invoice = _invoiceDal.GetByCode(code);
 
         if (invoice == null)
         {
@@ -130,8 +128,7 @@ public partial class InvoiceListPage : UserControl, IAuthorizable
         var code = dgvInvoices.Rows[rowIndex].Cells[colCode.Index].Value?.ToString();
         if (string.IsNullOrEmpty(code)) return;
 
-        using var db = new AppDbContext();
-        var invoice = db.Invoices.Include(i => i.Items).FirstOrDefault(i => i.Code == code);
+        var invoice = _invoiceDal.GetByCode(code);
 
         if (invoice == null)
         {
@@ -152,20 +149,16 @@ public partial class InvoiceListPage : UserControl, IAuthorizable
 
         if (confirm != DialogResult.Yes) return;
 
-        foreach (var item in invoice.Items)
+        try
         {
-            var product = db.Products.Find(item.ProductCode);
-            if (product == null) continue;
-
-            // Hoàn tồn kho ngược lại: hóa đơn Xuất -> trả hàng về kho, hóa đơn Nhập -> trừ ra khỏi kho
-            product.Stock += invoice.Type == InvoiceType.XuatHang ? item.Quantity : -item.Quantity;
+            _invoiceDal.CancelInvoice(code);
+            MessageBox.Show(this, $"Đã hủy hóa đơn {invoice.Code} và hoàn tồn kho.", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            LoadData();
         }
-
-        invoice.Status = InvoiceStatus.DaHuy;
-        db.SaveChanges();
-
-        MessageBox.Show(this, $"Đã hủy hóa đơn {invoice.Code} và hoàn tồn kho.", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
-        LoadData();
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Lỗi hủy hóa đơn: {ex.Message}", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     private static void SetTabStyle(Button active, Button inactive)
@@ -198,17 +191,8 @@ public partial class InvoiceListPage : UserControl, IAuthorizable
 
     private void LoadData()
     {
-        var q = txtSearch.Text.Trim().ToLower();
-        using var db = new AppDbContext();
-        var invoices = db.Invoices
-            .Where(i => i.Type == _currentType)
-            .OrderByDescending(i => i.Date)
-            .ToList();
-
-        if (q.Length > 0)
-        {
-            invoices = invoices.Where(i => i.Code.ToLower().Contains(q) || i.CustomerName.ToLower().Contains(q)).ToList();
-        }
+        var q = txtSearch.Text.Trim();
+        var invoices = _invoiceDal.Search(_currentType, q);
 
         var viewList = invoices.Select(i => new
         {

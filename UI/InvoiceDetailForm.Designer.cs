@@ -1,4 +1,4 @@
-﻿namespace BanGachApp.UI
+namespace BanGachApp.UI
 {
     partial class InvoiceDetailForm
     {

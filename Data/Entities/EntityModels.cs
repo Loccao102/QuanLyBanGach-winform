@@ -1,9 +1,11 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using BanGachApp.Models.Invoices;
+using BanGachApp.Models.Users;
 
-namespace BanGachApp.Models;
+namespace BanGachApp.Data.Entities;
 
-public class User
+public class UserEntity
 {
     [Key]
     public int Id { get; set; }
@@ -17,7 +19,7 @@ public class User
     public UserRole Role { get; set; } 
 }
 
-public class Customer
+public class CustomerEntity
 {
     [Key]
     public int Id { get; set; }
@@ -38,7 +40,7 @@ public class Customer
     public string Phone { get; set; } = "";
 }
 
-public class Product
+public class ProductEntity
 {
     [Key]
     [MaxLength(50)]
@@ -51,7 +53,7 @@ public class Product
     public string Category { get; set; } = "";
     public int? CategoryId { get; set; }
     [ForeignKey(nameof(CategoryId))]
-    public Category? CategoryRef { get; set; }
+    public CategoryEntity? CategoryRef { get; set; }
 
     [Column(TypeName = "decimal(18,2)")]
     public decimal Price { get; set; }
@@ -59,7 +61,7 @@ public class Product
     public int Stock { get; set; }
 }
 
-public class Invoice
+public class InvoiceEntity
 {
     [Key]
     [MaxLength(50)]
@@ -71,7 +73,7 @@ public class Invoice
 
     public int? CustomerId { get; set; }
     [ForeignKey(nameof(CustomerId))]
-    public Customer? Customer { get; set; }
+    public CustomerEntity? Customer { get; set; }
 
     [MaxLength(200)]
     public string CustomerName { get; set; } = "";
@@ -81,10 +83,10 @@ public class Invoice
 
     public InvoiceStatus Status { get; set; } = InvoiceStatus.DaThanhToan;  
 
-    public List<InvoiceItem> Items { get; set; } = new();
+    public List<InvoiceItemEntity> Items { get; set; } = new();
 }
 
-public class Category
+public class CategoryEntity
 {
     [Key]
     public int Id { get; set; }
@@ -92,7 +94,8 @@ public class Category
     [Required, MaxLength(100)]
     public string Name { get; set; } = "";
 }
-public class InvoiceItem
+
+public class InvoiceItemEntity
 {
     [Key]
     public int Id { get; set; }
@@ -100,12 +103,12 @@ public class InvoiceItem
     [Required, MaxLength(50)]
     public string InvoiceCode { get; set; } = "";
     [ForeignKey(nameof(InvoiceCode))]
-    public Invoice? Invoice { get; set; }
+    public InvoiceEntity? Invoice { get; set; }
 
     [MaxLength(50)]
     public string ProductCode { get; set; } = "";
     [ForeignKey(nameof(ProductCode))]
-    public Product? Product { get; set; }
+    public ProductEntity? Product { get; set; }
 
     [MaxLength(200)]
     public string ProductName { get; set; } = "";
@@ -120,36 +123,4 @@ public class InvoiceItem
 
     [NotMapped]
     public decimal Total => Quantity * Price;
-}
-public enum InvoiceType
-{
-    XuatHang = 0, // Xuất hàng - bán ra
-    NhapHang = 1  // Nhập hàng - mua vào
-}
-
-public enum InvoiceStatus
-{
-    DaThanhToan = 0,
-    DangXuLy = 1,
-    DaHuy = 2
-}
-public enum UserRole
-{
-    Employee = 0,
-    Admin = 1
-}
-public static class InvoiceEnumExtensions
-{
-    public static string ToDisplayString(this InvoiceType type) => type switch
-    {
-        InvoiceType.NhapHang => "Nhập hàng",
-        _ => "Xuất hàng",
-    };
-
-    public static string ToDisplayString(this InvoiceStatus status) => status switch
-    {
-        InvoiceStatus.DangXuLy => "Đang xử lý",
-        InvoiceStatus.DaHuy => "Đã hủy",
-        _ => "Đã thanh toán",
-    };
 }

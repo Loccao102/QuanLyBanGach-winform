@@ -1,6 +1,6 @@
-using BanGachApp.Data;
+using BanGachApp.DAL;
 using BanGachApp.Interfaces;
-using BanGachApp.Models;
+using BanGachApp.Models.Users;
 using BanGachApp.UI;
 
 namespace BanGachApp.Pages;
@@ -11,6 +11,8 @@ public partial class DashboardPage : UserControl, IAuthorizable
     private static readonly Color NegativeColor = Color.FromArgb(220, 38, 38);
     private static readonly Color XuatColor = Color.FromArgb(22, 163, 74);
     private static readonly Color NhapColor = Color.FromArgb(217, 119, 6);
+
+    private readonly DashboardDal _dashboardDal = new();
 
     public DashboardPage()
     {
@@ -30,46 +32,18 @@ public partial class DashboardPage : UserControl, IAuthorizable
 
     private void LoadDashboardData()
     {
-        using var db = new AppDbContext();
+        var summary = _dashboardDal.GetDashboardData();
 
-        var xuatInvoices = db.Invoices.Where(i => i.Type == InvoiceType.XuatHang).ToList();
-        var nhapInvoices = db.Invoices.Where(i => i.Type == InvoiceType.NhapHang).ToList();
+        cardRevenue.ValueText = $"{summary.TotalRevenue:#,0} đ";
+        cardRevenue.AccentColor = summary.TotalRevenue < 0 ? NegativeColor : PositiveColor;
 
-        // Hóa đơn đã hủy KHÔNG tính vào doanh thu / thống kê
-        var xuatActive = xuatInvoices.Where(i => i.Status != InvoiceStatus.DaHuy).ToList();
-        var nhapActive = nhapInvoices.Where(i => i.Status != InvoiceStatus.DaHuy).ToList();
+        cardInvoices.ValueText = summary.InvoiceCount.ToString("N0");
+        cardProducts.ValueText = summary.ProductCount.ToString("N0");
+        cardCustomers.ValueText = summary.CustomerCount.ToString("N0");
 
-        var totalXuat = xuatActive.Sum(i => i.Total);
-        var totalNhap = nhapActive.Sum(i => i.Total);
-        var totalRevenue = totalXuat - totalNhap;
+        miniChart.SetData(summary.ChartPoints);
 
-        var invoiceCount = xuatActive.Count;
-        var productCount = db.Products.Count();
-        var customerCount = db.Customers.Count();
-
-        cardRevenue.ValueText = $"{totalRevenue:#,0} đ";
-        cardRevenue.AccentColor = totalRevenue < 0 ? NegativeColor : PositiveColor;
-
-        cardInvoices.ValueText = invoiceCount.ToString("N0");
-        cardProducts.ValueText = productCount.ToString("N0");
-        cardCustomers.ValueText = customerCount.ToString("N0");
-
-        // ---- Chart 7 ngày gần nhất: doanh thu ròng mỗi ngày (không tính hóa đơn đã hủy) ----
-        var now = DateTime.Now.Date;
-        var chartPoints = new List<(string Label, float Value)>();
-
-        for (int i = 6; i >= 0; i--)
-        {
-            var day = now.AddDays(-i);
-            var dayXuat = (float)xuatActive.Where(inv => inv.Date.Date == day).Sum(inv => inv.Total);
-            var dayNhap = (float)nhapActive.Where(inv => inv.Date.Date == day).Sum(inv => inv.Total);
-            chartPoints.Add((day.ToString("dd/MM"), dayXuat - dayNhap));
-        }
-
-        miniChart.SetData(chartPoints);
-
-        // ---- Danh sách gần nhất: gộp cả Xuất lẫn Nhập, kèm cả hóa đơn đã hủy để tra cứu ----
-        var recent = xuatInvoices.Select(i => new
+        var recentView = summary.RecentInvoices.Select(i => new
         {
             i.Code,
             i.Date,
@@ -77,35 +51,16 @@ public partial class DashboardPage : UserControl, IAuthorizable
             i.CustomerName,
             i.Total,
             i.Status,
-            TypeText = "Xuất",
-            IsXuat = true
-        })
-            .Concat(nhapInvoices.Select(i => new
-            {
-                i.Code,
-                i.Date,
-                DateStr = i.Date.ToString("dd/MM/yyyy HH:mm"),
-                i.CustomerName,
-                i.Total,
-                i.Status,
-                TypeText = "Nhập",
-                IsXuat = false
-            }))
-            .OrderByDescending(i => i.Date)
-            .Take(8)
-            .ToList();
+            i.TypeText,
+            i.IsXuat
+        }).ToList();
 
-        dgvRecentInvoices.DataSource = recent;
+        dgvRecentInvoices.DataSource = recentView;
 
-        // ---- Donut: tỷ lệ Xuất / Nhập (không tính hóa đơn đã hủy) ----
-        donutChart.Segments = new List<(string Label, float Value, Color Color)>
-        {
-            ("Xuất hàng", (float)totalXuat, XuatColor),
-            ("Nhập hàng", (float)totalNhap, NhapColor),
-        };
+        donutChart.Segments = summary.DonutSegments;
         donutChart.Invalidate();
 
-        BuildDonutLegend(totalXuat, totalNhap);
+        BuildDonutLegend(summary.TotalXuat, summary.TotalNhap);
     }
 
     private void BuildDonutLegend(decimal totalXuat, decimal totalNhap)

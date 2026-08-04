@@ -1,6 +1,6 @@
-using BanGachApp.Data;
+using BanGachApp.DAL;
 using BanGachApp.Interfaces;
-using BanGachApp.Models;
+using BanGachApp.Models.Users;
 using BanGachApp.UI;
 
 namespace BanGachApp.Pages;
@@ -8,6 +8,7 @@ namespace BanGachApp.Pages;
 public partial class UsersPage : UserControl, IAuthorizable
 {
     private int _selectedUserId = 0;
+    private readonly UserDal _userDal = new();
 
     public UsersPage()
     {
@@ -37,14 +38,8 @@ public partial class UsersPage : UserControl, IAuthorizable
 
     private void LoadData()
     {
-        var q = txtSearch.Text.Trim().ToLower();
-        using var db = new AppDbContext();
-        var users = db.Users.ToList();
-
-        if (q.Length > 0)
-        {
-            users = users.Where(u => u.Username.ToLower().Contains(q)).ToList();
-        }
+        var q = txtSearch.Text.Trim();
+        var users = _userDal.Search(q);
 
         dgvUsers.DataSource = users.Select(u => new { u.Id, u.Username, Quyen = u.Role }).ToList();
         ClearDetail();
@@ -55,8 +50,7 @@ public partial class UsersPage : UserControl, IAuthorizable
         if (dgvUsers.CurrentRow?.DataBoundItem != null)
         {
             var id = (int)dgvUsers.CurrentRow.Cells["colId"].Value;
-            using var db = new AppDbContext();
-            var user = db.Users.Find(id);
+            var user = _userDal.GetById(id);
             if (user != null)
             {
                 _selectedUserId = user.Id;
@@ -85,19 +79,13 @@ public partial class UsersPage : UserControl, IAuthorizable
             return;
         }
 
-        using var db = new AppDbContext();
         if (_selectedUserId > 0)
         {
-            var user = db.Users.Find(_selectedUserId);
-            if (user != null)
-            {
-                if (cmbRole.SelectedItem is UserRole role) user.Role = role;
-                if (!string.IsNullOrWhiteSpace(txtPassword.Text))
-                {
-                    user.PasswordHash = LoginForm.ComputeHash(txtPassword.Text);
-                }
-                db.SaveChanges();
-            }
+            var userRole = cmbRole.SelectedItem is UserRole role ? role : UserRole.Employee;
+            var newPassHash = !string.IsNullOrWhiteSpace(txtPassword.Text)
+                ? LoginForm.ComputeHash(txtPassword.Text)
+                : null;
+            _userDal.UpdateRoleAndPassword(_selectedUserId, userRole, newPassHash);
         }
         else
         {
@@ -108,20 +96,19 @@ public partial class UsersPage : UserControl, IAuthorizable
             }
 
             var username = txtUsername.Text.Trim();
-            if (db.Users.Any(u => u.Username == username))
+            if (_userDal.UsernameExists(username))
             {
                 MessageBox.Show("Tên đăng nhập đã tồn tại!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            var newUser = new User
+            var newUser = new UserDto
             {
                 Username = username,
                 PasswordHash = LoginForm.ComputeHash(txtPassword.Text),
                 Role = cmbRole.SelectedItem is UserRole role ? role : UserRole.Employee
             };
-            db.Users.Add(newUser);
-            db.SaveChanges();
+            _userDal.Add(newUser);
         }
 
         LoadData();
@@ -132,14 +119,12 @@ public partial class UsersPage : UserControl, IAuthorizable
         using var frm = new UserForm();
         if (frm.ShowDialog() == DialogResult.OK)
         {
-            using var db = new AppDbContext();
-            if (db.Users.Any(u => u.Username == frm.UserData.Username))
+            if (_userDal.UsernameExists(frm.UserData.Username))
             {
                 MessageBox.Show("Tên đăng nhập đã tồn tại!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            db.Users.Add(frm.UserData);
-            db.SaveChanges();
+            _userDal.Add(frm.UserData);
             LoadData();
         }
     }
@@ -149,14 +134,16 @@ public partial class UsersPage : UserControl, IAuthorizable
         if (dgvUsers.CurrentRow?.DataBoundItem == null) return;
         var id = (int)dgvUsers.CurrentRow.Cells["colId"].Value;
 
-        using var db = new AppDbContext();
-        var user = db.Users.Find(id);
+        var user = _userDal.GetById(id);
         if (user == null) return;
 
         using var frm = new UserForm(user);
         if (frm.ShowDialog() == DialogResult.OK)
         {
-            db.SaveChanges();
+            var newHash = !string.IsNullOrWhiteSpace(frm.UserData.PasswordHash)
+                ? frm.UserData.PasswordHash
+                : null;
+            _userDal.UpdateRoleAndPassword(user.Id, frm.UserData.Role, newHash);
             LoadData();
         }
     }
@@ -175,9 +162,7 @@ public partial class UsersPage : UserControl, IAuthorizable
         if (MessageBox.Show("Bạn có chắc chắn muốn xóa tài khoản này?", "Xác nhận",
             MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
         {
-            using var db = new AppDbContext();
-            var user = db.Users.Find(id);
-            if (user != null) { db.Users.Remove(user); db.SaveChanges(); }
+            _userDal.Delete(id);
             LoadData();
         }
     }

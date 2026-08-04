@@ -1,6 +1,7 @@
-using BanGachApp.Data;
+using BanGachApp.DAL;
 using BanGachApp.Interfaces;
-using BanGachApp.Models;
+using BanGachApp.Models.Customers;
+using BanGachApp.Models.Users;
 using BanGachApp.Services;
 using BanGachApp.UI;
 
@@ -9,6 +10,7 @@ namespace BanGachApp.Pages;
 public partial class CustomersPage : UserControl, IAuthorizable
 {
     private int _selectedCustomerId = 0;
+    private readonly CustomerDal _customerDal = new();
 
     public CustomersPage()
     {
@@ -43,21 +45,14 @@ public partial class CustomersPage : UserControl, IAuthorizable
 
     private void LoadData()
     {
-        var q = txtSearch.Text.Trim().ToLower();
-        using var db = new AppDbContext();
-        var list = db.Customers.ToList();
-        dgvCustomers.DataSource = q.Length > 0
-            ? list.Where(c => c.CompanyName.ToLower().Contains(q)
-                           || c.TaxCode.ToLower().Contains(q)
-                           || c.Phone.ToLower().Contains(q)).ToList()
-            : list;
-
+        var q = txtSearch.Text.Trim();
+        dgvCustomers.DataSource = _customerDal.Search(q);
         ClearDetail();
     }
 
     private void DgvCustomers_SelectionChanged(object? sender, EventArgs e)
     {
-        if (dgvCustomers.CurrentRow?.DataBoundItem is Customer c)
+        if (dgvCustomers.CurrentRow?.DataBoundItem is CustomerDto c)
         {
             _selectedCustomerId = c.Id;
             txtCompanyName.Text = c.CompanyName;
@@ -86,33 +81,17 @@ public partial class CustomersPage : UserControl, IAuthorizable
             return;
         }
 
-        using var db = new AppDbContext();
-        if (_selectedCustomerId > 0)
+        var dto = new CustomerDto
         {
-            var customer = db.Customers.Find(_selectedCustomerId);
-            if (customer != null)
-            {
-                customer.CompanyName = txtCompanyName.Text.Trim();
-                customer.TaxCode = txtTaxCode.Text.Trim();
-                customer.ContactPerson = txtContactPerson.Text.Trim();
-                customer.Phone = txtPhone.Text.Trim();
-                customer.Address = txtAddress.Text.Trim();
-                db.SaveChanges();
-            }
-        }
-        else
-        {
-            db.Customers.Add(new Customer
-            {
-                CompanyName = txtCompanyName.Text.Trim(),
-                TaxCode = txtTaxCode.Text.Trim(),
-                ContactPerson = txtContactPerson.Text.Trim(),
-                Phone = txtPhone.Text.Trim(),
-                Address = txtAddress.Text.Trim()
-            });
-            db.SaveChanges();
-        }
+            Id = _selectedCustomerId,
+            CompanyName = txtCompanyName.Text.Trim(),
+            TaxCode = txtTaxCode.Text.Trim(),
+            ContactPerson = txtContactPerson.Text.Trim(),
+            Phone = txtPhone.Text.Trim(),
+            Address = txtAddress.Text.Trim()
+        };
 
+        _customerDal.SaveOrUpdate(dto);
         LoadData();
     }
 
@@ -120,32 +99,27 @@ public partial class CustomersPage : UserControl, IAuthorizable
     {
         using var frm = new CustomerForm();
         if (frm.ShowDialog() != DialogResult.OK) return;
-        using var db = new AppDbContext();
-        db.Customers.Add(frm.CustomerData);
-        db.SaveChanges();
+        _customerDal.SaveOrUpdate(frm.CustomerData);
         LoadData();
     }
 
     private void BtnEdit_Click(object? sender, EventArgs e)
     {
-        if (dgvCustomers.CurrentRow?.DataBoundItem is not Customer selected) return;
-        using var db = new AppDbContext();
-        var customer = db.Customers.Find(selected.Id);
+        if (dgvCustomers.CurrentRow?.DataBoundItem is not CustomerDto selected) return;
+        var customer = _customerDal.GetById(selected.Id);
         if (customer == null) return;
         using var frm = new CustomerForm(customer);
         if (frm.ShowDialog() != DialogResult.OK) return;
-        db.SaveChanges();
+        _customerDal.SaveOrUpdate(frm.CustomerData);
         LoadData();
     }
 
     private void BtnDelete_Click(object? sender, EventArgs e)
     {
-        if (dgvCustomers.CurrentRow?.DataBoundItem is not Customer selected) return;
+        if (dgvCustomers.CurrentRow?.DataBoundItem is not CustomerDto selected) return;
         if (MessageBox.Show($"Xóa khách hàng \"{selected.CompanyName}\"?", "Xác nhận",
             MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
-        using var db = new AppDbContext();
-        var c = db.Customers.Find(selected.Id);
-        if (c != null) { db.Customers.Remove(c); db.SaveChanges(); }
+        _customerDal.Delete(selected.Id);
         LoadData();
     }
 
@@ -156,6 +130,4 @@ public partial class CustomersPage : UserControl, IAuthorizable
         ExcelExportService.ExportDataGridView(dgvCustomers, sfd.FileName);
         MessageBox.Show("Xuất Excel thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
-
-    
 }

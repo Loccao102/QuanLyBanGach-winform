@@ -1,6 +1,6 @@
-using BanGachApp.Data;
-using BanGachApp.Models;
-using DocumentFormat.OpenXml.Spreadsheet;
+using BanGachApp.DAL;
+using BanGachApp.Models.Categories;
+using BanGachApp.Models.Products;
 using Color = System.Drawing.Color;
 
 namespace BanGachApp.UI;
@@ -9,15 +9,16 @@ public class ProductForm : Form
 {
     private TextBox _txtCode = new();
     private TextBox _txtName = new();
-    private TextBox _txtCategory = new();
     private NumericUpDown _numPrice = new();
     private NumericUpDown _numStock = new();
     private Button _btnSave = new();
     private ComboBox _cmbCategory = new();
-    private List<Category> _categories = new();
-    public Product ProductData { get; private set; }
+    private List<CategoryDto> _categories = new();
+    private readonly CategoryDal _categoryDal = new();
 
-    public ProductForm(Product? existingProduct = null)
+    public ProductDto ProductData { get; private set; }
+
+    public ProductForm(ProductDto? existingProduct = null)
     {
         Text = existingProduct == null ? "Thêm sản phẩm" : "Sửa sản phẩm";
         Size = new Size(400, 450);
@@ -27,15 +28,14 @@ public class ProductForm : Form
         Font = Theme.Font(10f);
         BackColor = Theme.Background;
 
-        ProductData = existingProduct ?? new Product();
+        ProductData = existingProduct ?? new ProductDto();
 
         var y = 20;
         Controls.Add(new Label { Text = "Mã sản phẩm (*):", Location = new Point(20, y), AutoSize = true });
         _txtCode = new TextBox { Location = new Point(20, y += 25), Width = 340, Text = ProductData.Code };
         Controls.Add(_txtCode);
 
-        using var db = new AppDbContext();
-        _categories = db.Categories.ToList();
+        _categories = _categoryDal.GetAll();
 
         Controls.Add(new Label { Text = "Danh mục:", Location = new Point(20, y += 40), AutoSize = true });
         _cmbCategory = new ComboBox { Location = new Point(20, y += 25), Width = 340, DropDownStyle = ComboBoxStyle.DropDownList };
@@ -75,7 +75,7 @@ public class ProductForm : Form
 
         ProductData.Code = _txtCode.Text.Trim();
         ProductData.Name = _txtName.Text.Trim();
-        if (_cmbCategory.SelectedItem is Category selectedCat)
+        if (_cmbCategory.SelectedItem is CategoryDto selectedCat)
         {
             ProductData.CategoryId = selectedCat.Id;
             ProductData.Category = selectedCat.Name;

@@ -1,10 +1,10 @@
-﻿using BanGachApp.Models;
+using BanGachApp.Models.Invoices;
 
 namespace BanGachApp.UI;
 
 public partial class InvoiceDetailForm : Form
 {
-    public InvoiceDetailForm(Invoice invoice)
+    public InvoiceDetailForm(InvoiceDto invoice)
     {
         Text = $"Chi tiết hóa đơn {invoice.Code}";
         Size = new Size(720, 560);

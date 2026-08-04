@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
-using BanGachApp.Data;
+using BanGachApp.DAL;
 
 namespace BanGachApp.UI;
 
@@ -10,6 +10,7 @@ public class LoginForm : Form
     private TextBox _txtPassword = new();
     private Button _btnLogin = new();
     private LinkLabel _lnkRegister = new();
+    private readonly UserDal _userDal = new();
 
     public LoginForm()
     {
@@ -57,11 +58,8 @@ public class LoginForm : Form
 
         try
         {
-            using var db = new AppDbContext();
-            db.Database.EnsureCreated(); 
-
             var hash = ComputeHash(password);
-            var user = db.Users.FirstOrDefault(u => u.Username == username && u.PasswordHash == hash);
+            var user = _userDal.Authenticate(username, hash);
 
             if (user != null)
             {

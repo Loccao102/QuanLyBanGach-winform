@@ -1,6 +1,10 @@
-using BanGachApp.Data;
+using BanGachApp.DAL;
 using BanGachApp.Interfaces;
-using BanGachApp.Models;
+using BanGachApp.Models.Categories;
+using BanGachApp.Models.Customers;
+using BanGachApp.Models.Invoices;
+using BanGachApp.Models.Products;
+using BanGachApp.Models.Users;
 using BanGachApp.UI;
 
 namespace BanGachApp.Pages;
@@ -10,13 +14,19 @@ public class CategoryOption
     public int Id { get; set; }
     public string Name { get; set; } = "";
 }
+
 public partial class InvoicePage : UserControl, IAuthorizable
 {
-    private readonly List<InvoiceItem> _items = new();
-    private List<Customer> _customers = new();
-    private List<Category> _categories = new();
-    private List<Product> _allProducts = new();
+    private readonly List<InvoiceItemDto> _items = new();
+    private List<CustomerDto> _customers = new();
+    private List<CategoryDto> _categories = new();
+    private List<ProductDto> _allProducts = new();
     private InvoiceType _invoiceType = InvoiceType.XuatHang;
+
+    private readonly InvoiceDal _invoiceDal = new();
+    private readonly CustomerDal _customerDal = new();
+    private readonly CategoryDal _categoryDal = new();
+    private readonly ProductDal _productDal = new();
 
     private const int AllCategoriesId = -1;
 
@@ -52,12 +62,11 @@ public partial class InvoicePage : UserControl, IAuthorizable
 
     private void LoadData()
     {
-        using var db = new AppDbContext();
-        _customers = db.Customers.ToList();
-        _categories = db.Categories.ToList();
+        _customers = _customerDal.GetAll();
+        _categories = _categoryDal.GetAll();
         _allProducts = _invoiceType == InvoiceType.XuatHang
-            ? db.Products.Where(p => p.Stock > 0).ToList()
-            : db.Products.ToList();
+            ? _productDal.GetAllInStock()
+            : _productDal.GetAll();
 
         cmbCustomer.DataSource = null;
         cmbCustomer.DataSource = _customers;
@@ -91,7 +100,7 @@ public partial class InvoicePage : UserControl, IAuthorizable
 
     private void AddItem()
     {
-        if (cmbProduct.SelectedItem is not Product product) return;
+        if (cmbProduct.SelectedItem is not ProductDto product) return;
         var qty = (int)numQty.Value;
 
         var existing = _items.FirstOrDefault(i => i.ProductCode == product.Code);
@@ -108,7 +117,7 @@ public partial class InvoicePage : UserControl, IAuthorizable
         if (existing != null)
             existing.Quantity = newTotalQty;
         else
-            _items.Add(new InvoiceItem { ProductCode = product.Code, ProductName = product.Name, Quantity = qty, Price = product.Price });
+            _items.Add(new InvoiceItemDto { ProductCode = product.Code, ProductName = product.Name, Quantity = qty, Price = product.Price });
 
         RefreshGrid();
     }
@@ -129,13 +138,11 @@ public partial class InvoicePage : UserControl, IAuthorizable
             return;
         }
 
-        using var db = new AppDbContext();
-
         if (_invoiceType == InvoiceType.XuatHang)
         {
             foreach (var item in _items)
             {
-                var product = db.Products.Find(item.ProductCode);
+                var product = _productDal.GetByCode(item.ProductCode);
                 var currentStock = product?.Stock ?? 0;
                 if (item.Quantity > currentStock)
                 {
@@ -147,10 +154,10 @@ public partial class InvoicePage : UserControl, IAuthorizable
             }
         }
 
-        var customer = cmbCustomer.SelectedItem as Customer;
+        var customer = cmbCustomer.SelectedItem as CustomerDto;
         var prefix = _invoiceType == InvoiceType.NhapHang ? "NH" : "HD";
 
-        var invoice = new Invoice
+        var invoice = new InvoiceDto
         {
             Code = $"{prefix}{DateTime.Now:yyMMddHHmmss}",
             Date = DateTime.Now,
@@ -159,7 +166,7 @@ public partial class InvoicePage : UserControl, IAuthorizable
             CustomerName = customer?.CompanyName ?? "Khách lẻ",
             Total = _items.Sum(i => i.Total),
             Status = InvoiceStatus.DaThanhToan,
-            Items = _items.Select(i => new InvoiceItem
+            Items = _items.Select(i => new InvoiceItemDto
             {
                 ProductCode = i.ProductCode,
                 ProductName = i.ProductName,
@@ -168,26 +175,18 @@ public partial class InvoicePage : UserControl, IAuthorizable
             }).ToList()
         };
 
-        foreach (var item in invoice.Items)
+        try
         {
-            var product = db.Products.Find(item.ProductCode);
-            if (product != null)
-            {
-                item.StockBefore = product.Stock;
-                product.Stock = _invoiceType == InvoiceType.NhapHang
-                    ? product.Stock + item.Quantity
-                    : product.Stock - item.Quantity;
-                item.StockAfter = product.Stock;
-            }
+            _invoiceDal.CreateInvoice(invoice);
+            MessageBox.Show(this, $"Đã lưu hóa đơn {invoice.Code}.", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            _items.Clear();
+            RefreshGrid();
+            LoadData();
         }
-
-        db.Invoices.Add(invoice);
-        db.SaveChanges();
-
-        MessageBox.Show(this, $"Đã lưu hóa đơn {invoice.Code}.", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
-        _items.Clear();
-        RefreshGrid();
-        LoadData();
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, $"Lỗi lưu hóa đơn: {ex.Message}", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     public bool IsAuthorized(UserRole role)
