@@ -78,6 +78,7 @@ public class MainForm : Form
         AddNavButton(nav, "users",     "Quản lý tài khoản");
         AddNavButton(nav, "sell",      "Lập hóa đơn");
         AddNavButton(nav, "invoices",  "Danh sách hóa đơn");
+        AddNavButton(nav, "receivables", "Quản lý công nợ");
 
         var spacer = new Panel { Dock = DockStyle.Fill };
 
@@ -148,6 +149,7 @@ public class MainForm : Form
         ["users"] = "Quản lý tài khoản",
         ["sell"] = "Lập hóa đơn",
         ["invoices"] = "Danh sách hóa đơn",
+        ["receivables"] = "Quản lý công nợ khách hàng",
     };
 
     private void RegisterPages()
@@ -159,6 +161,7 @@ public class MainForm : Form
         _pages["users"] = new UsersPage { Dock = DockStyle.Fill, Visible = false };
         _pages["sell"] = new InvoicePage { Dock = DockStyle.Fill, Visible = false };
         _pages["invoices"] = new InvoiceListPage(this) { Dock = DockStyle.Fill, Visible = false };
+        _pages["receivables"] = new ReceivablesPage { Dock = DockStyle.Fill, Visible = false };
         foreach (var page in _pages.Values) _contentHost.Controls.Add(page);
     }
 
