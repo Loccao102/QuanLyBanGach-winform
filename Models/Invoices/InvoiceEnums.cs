@@ -10,7 +10,8 @@ public enum InvoiceStatus
 {
     DaThanhToan = 0,
     DangXuLy = 1,
-    DaHuy = 2
+    DaHuy = 2,
+    DangNo = 3
 }
 
 public static class InvoiceEnumExtensions
@@ -25,6 +26,7 @@ public static class InvoiceEnumExtensions
     {
         InvoiceStatus.DangXuLy => "Đang xử lý",
         InvoiceStatus.DaHuy => "Đã hủy",
+        InvoiceStatus.DangNo => "Còn công nợ",
         _ => "Đã thanh toán",
     };
 }
