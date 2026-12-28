@@ -39,10 +39,10 @@ public class InvoiceDal
 
     public (bool Success, string Message, InvoiceDto? Invoice) CreateInvoice(InvoiceDto dto)
     {
-        return CreateInvoice(dto.Type, dto.CustomerId, dto.CustomerName, dto.Items);
+        return CreateInvoice(dto.Type, dto.CustomerId, dto.CustomerName, dto.Items, dto.Status);
     }
 
-    public (bool Success, string Message, InvoiceDto? Invoice) CreateInvoice(InvoiceType type, int? customerId, string customerName, List<InvoiceItemDto> items)
+    public (bool Success, string Message, InvoiceDto? Invoice) CreateInvoice(InvoiceType type, int? customerId, string customerName, List<InvoiceItemDto> items, InvoiceStatus status = InvoiceStatus.DaThanhToan)
     {
         if (items == null || items.Count == 0)
         {
@@ -73,7 +73,7 @@ public class InvoiceDal
             CustomerId = customerId,
             CustomerName = string.IsNullOrWhiteSpace(customerName) ? "Khách lẻ" : customerName,
             Total = items.Sum(i => i.Total),
-            Status = InvoiceStatus.DaThanhToan,
+            Status = type == InvoiceType.XuatHang ? status : InvoiceStatus.DaThanhToan,
             Items = items.Select(i => new InvoiceItemEntity
             {
                 ProductCode = i.ProductCode,
