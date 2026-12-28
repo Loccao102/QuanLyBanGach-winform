@@ -12,12 +12,12 @@ public class ReceivableDal
         var q = search.Trim().ToLowerInvariant();
         using var db = new AppDbContext();
         var invoices = db.Invoices
-            .Where(i => i.Type == InvoiceType.XuatHang && i.Status != InvoiceStatus.DaHuy && i.Status == InvoiceStatus.DangNo)
+            .Where(i => i.Type == InvoiceType.XuatHang && i.Status != InvoiceStatus.DaHuy && (i.Status == InvoiceStatus.DangNo || i.Payments.Any()))
             .Include(i => i.Payments)
             .OrderByDescending(i => i.Date)
             .AsEnumerable()
             .Select(Map)
-            .Where(r => r.Outstanding > 0)
+            .Where(r => r.Outstanding > 0 || r.Payments.Count > 0)
             .Where(r => string.IsNullOrEmpty(q) || r.InvoiceCode.ToLowerInvariant().Contains(q) || r.CustomerName.ToLowerInvariant().Contains(q))
             .ToList();
         return invoices;
