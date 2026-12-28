@@ -279,6 +279,7 @@ public static class StatusBadge
     {
         "Đã thanh toán" => Theme.Green,
         "Đang xử lý" => Theme.Orange,
+        "Còn công nợ" => Theme.Danger,
         "Đã hủy" => Theme.Danger,
         _ => Theme.TextSecondary
     };
