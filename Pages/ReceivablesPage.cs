@@ -12,9 +12,9 @@ public class ReceivablesPage : UserControl, IAuthorizable
     private readonly TextBox _search = new() { PlaceholderText = "Tìm mã hóa đơn / khách hàng...", Width = 300 };
     private readonly DataGridView _grid = new() { Dock = DockStyle.Fill, ReadOnly = true, AutoGenerateColumns = false, AllowUserToAddRows = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect, MultiSelect = false };
     private readonly Label _summary = new() { AutoSize = true, Font = Theme.Font(11, FontStyle.Bold), ForeColor = Theme.TextPrimary };
-    private readonly Button _collect = new() { Text = "Ghi nhận thu tiền", Width = 160, Height = 34, BackColor = Theme.Primary, ForeColor = Color.White, FlatStyle = FlatStyle.Flat };
-    private readonly Button _history = new() { Text = "Lịch sử thu", Width = 130, Height = 34 };
-    private readonly Button _refresh = new() { Text = "Làm mới", Width = 100, Height = 34 };
+    private readonly Button _collect = new() { Text = "Ghi nhận thu tiền", Width = 150, Height = 34, BackColor = Theme.Primary, ForeColor = Color.White, FlatStyle = FlatStyle.Flat };
+    private readonly Button _history = new() { Text = "Lịch sử thu", Width = 120, Height = 34 };
+    private readonly Button _refresh = new() { Text = "Làm mới", Width = 80, Height = 34 };
 
     public ReceivablesPage()
     {
@@ -24,9 +24,9 @@ public class ReceivablesPage : UserControl, IAuthorizable
         var title = new Label { Text = "QUẢN LÝ CÔNG NỢ KHÁCH HÀNG", AutoSize = true, Font = Theme.Font(12, FontStyle.Bold), ForeColor = Theme.TextPrimary, Location = new Point(14, 12) };
         _search.Location = new Point(14, 52);
         _summary.Location = new Point(330, 56);
-        _collect.Location = new Point(650, 48);
-        _history.Location = new Point(820, 48);
-        _refresh.Location = new Point(960, 48);
+        _collect.Location = new Point(610, 48);
+        _history.Location = new Point(770, 48);
+        _refresh.Location = new Point(900, 48);
         header.Controls.AddRange(new Control[] { title, _search, _summary, _collect, _history, _refresh });
 
         _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "InvoiceCode", HeaderText = "Mã hóa đơn", Width = 140 });
