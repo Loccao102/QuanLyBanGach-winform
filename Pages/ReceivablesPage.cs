@@ -57,7 +57,7 @@ public class ReceivablesPage : UserControl, IAuthorizable
         if (Visible) LoadData();
     }
 
-    private ReceivableDto? Selected => _grid.CurrentRow?.DataBoundItem as ReceivableDto;
+    private string? SelectedInvoiceCode => _grid.CurrentRow?.Cells[0].Value?.ToString();
 
     private void LoadData()
     {
@@ -76,9 +76,8 @@ public class ReceivablesPage : UserControl, IAuthorizable
 
     private void CollectPayment()
     {
-        var selected = Selected;
-        if (selected == null) { MessageBox.Show(this, "Chọn hóa đơn cần thu tiền."); return; }
-        var code = selected.InvoiceCode;
+        var code = SelectedInvoiceCode;
+        if (string.IsNullOrWhiteSpace(code)) { MessageBox.Show(this, "Chọn hóa đơn cần thu tiền."); return; }
         var current = _dal.GetPaymentHistory(code).FirstOrDefault();
         if (current == null) return;
 
@@ -101,14 +100,14 @@ public class ReceivablesPage : UserControl, IAuthorizable
 
     private void ShowHistory()
     {
-        var selected = Selected;
-        if (selected == null) { MessageBox.Show(this, "Chọn hóa đơn cần xem lịch sử."); return; }
-        var history = _dal.GetPaymentHistory(selected.InvoiceCode).FirstOrDefault();
+        var code = SelectedInvoiceCode;
+        if (string.IsNullOrWhiteSpace(code)) { MessageBox.Show(this, "Chọn hóa đơn cần xem lịch sử."); return; }
+        var history = _dal.GetPaymentHistory(code).FirstOrDefault();
         if (history == null) return;
 
         var text = history.Payments.Count == 0
             ? "Chưa có khoản thu nào được ghi nhận."
             : string.Join(Environment.NewLine, history.Payments.Select(p => $"{p.PaidAt:dd/MM/yyyy HH:mm} | {p.Amount:N0} VNĐ | {p.PaymentMethod} | {p.Note}"));
-        MessageBox.Show(this, text, $"Lịch sử thu tiền: {selected.InvoiceCode}", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        MessageBox.Show(this, text, $"Lịch sử thu tiền: {code}", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 }
