@@ -84,6 +84,7 @@ public class InvoiceEntity
     public InvoiceStatus Status { get; set; } = InvoiceStatus.DaThanhToan;  
 
     public List<InvoiceItemEntity> Items { get; set; } = new();
+    public List<ReceivablePaymentEntity> Payments { get; set; } = new();
 }
 
 public class CategoryEntity
