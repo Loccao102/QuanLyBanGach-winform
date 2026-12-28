@@ -11,6 +11,7 @@ public class AppDbContext : DbContext
     public DbSet<InvoiceEntity> Invoices { get; set; } = null!;
     public DbSet<InvoiceItemEntity> InvoiceItems { get; set; } = null!;
     public DbSet<CategoryEntity> Categories { get; set; } = null!;
+    public DbSet<ReceivablePaymentEntity> ReceivablePayments { get; set; } = null!;
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -26,5 +27,6 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<InvoiceEntity>().ToTable("Invoices");
         modelBuilder.Entity<InvoiceItemEntity>().ToTable("InvoiceItems");
         modelBuilder.Entity<CategoryEntity>().ToTable("Categories");
+        modelBuilder.Entity<ReceivablePaymentEntity>().ToTable("ReceivablePayments");
     }
 }
