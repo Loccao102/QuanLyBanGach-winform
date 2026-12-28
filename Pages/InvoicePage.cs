@@ -29,10 +29,16 @@ public partial class InvoicePage : UserControl, IAuthorizable
     private readonly ProductDal _productDal = new();
 
     private const int AllCategoriesId = -1;
+    private readonly ComboBox cmbPaymentStatus = new() { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(820, 70), Size = new Size(160, 26) };
+    private readonly Label lblPaymentStatus = new() { Text = "Thanh toán:", AutoSize = true, Location = new Point(820, 50) };
 
     public InvoicePage()
     {
         InitializeComponent();
+        grpInvoiceConfig.Controls.Add(lblPaymentStatus);
+        grpInvoiceConfig.Controls.Add(cmbPaymentStatus);
+        cmbPaymentStatus.Items.AddRange(new object[] { "Đã thanh toán", "Ghi công nợ" });
+        cmbPaymentStatus.SelectedIndex = 0;
         GridStyle.Apply(dgvItems);
 
         // Wiring
@@ -165,7 +171,7 @@ public partial class InvoicePage : UserControl, IAuthorizable
             CustomerId = customer?.Id,
             CustomerName = customer?.CompanyName ?? "Khách lẻ",
             Total = _items.Sum(i => i.Total),
-            Status = InvoiceStatus.DaThanhToan,
+            Status = _invoiceType == InvoiceType.XuatHang && cmbPaymentStatus.SelectedIndex == 1 ? InvoiceStatus.DangNo : InvoiceStatus.DaThanhToan,
             Items = _items.Select(i => new InvoiceItemDto
             {
                 ProductCode = i.ProductCode,
@@ -180,6 +186,7 @@ public partial class InvoicePage : UserControl, IAuthorizable
             _invoiceDal.CreateInvoice(invoice);
             MessageBox.Show(this, $"Đã lưu hóa đơn {invoice.Code}.", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
             _items.Clear();
+            cmbPaymentStatus.SelectedIndex = 0;
             RefreshGrid();
             LoadData();
         }
